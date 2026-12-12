@@ -480,3 +480,6 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# Veritabanı şifresi içeren yerel ayar dosyası
+src/EkipmanTakip.WinUI/appsettings.json

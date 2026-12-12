@@ -29,4 +29,20 @@ Ayrıntılı tasarım için: [docs/TASARIM.md](docs/TASARIM.md)
 
 ## Kurulum
 
-Kurulum adımları proje ilerledikçe eklenecektir.
+### Gereksinimler
+
+- Visual Studio 2022 / 2026 (.NET 10 SDK)
+- DevExpress WinForms 26.1
+- PostgreSQL 17
+
+### Veritabanı ayarı
+
+1. `src/EkipmanTakip.WinUI/appsettings.example.json` dosyasını aynı klasöre `appsettings.json` adıyla kopyalayın.
+2. İçindeki `Password=SIFRENIZI_YAZIN` kısmına kendi PostgreSQL şifrenizi yazın.
+   (`appsettings.json` şifre içerdiği için GitHub'a gönderilmez.)
+3. Tabloları oluşturmak için:
+
+```powershell
+dotnet tool install -g dotnet-ef
+dotnet ef database update --project src/EkipmanTakip.DataAccess
+```
