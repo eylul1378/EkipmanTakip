@@ -31,7 +31,8 @@ internal static class Ikonlar
     {
         try
         {
-            return ImageResourceCache.Default.GetSvgImage(yol);
+            // Kaynak anahtarlarında boşluklar %20 olarak saklanır.
+            return ImageResourceCache.Default.GetSvgImage(yol.Replace(" ", "%20"));
         }
         catch (Exception)
         {

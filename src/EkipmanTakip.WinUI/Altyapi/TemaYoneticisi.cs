@@ -10,6 +10,8 @@ internal static class TemaYoneticisi
     {
         WindowsFormsSettings.DefaultFont = new Font("Segoe UI", 9.75f);
         WindowsFormsSettings.EnableFormSkins();
+        // Ekran okuyucular ve otomatik arayüz testleri için UI Automation desteği.
+        WindowsFormsSettings.UseUIAutomation = DevExpress.Utils.DefaultBoolean.True;
 
         var tercihler = KullaniciTercihleri.Yukle();
         try
