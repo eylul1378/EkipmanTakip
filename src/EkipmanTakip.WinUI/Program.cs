@@ -1,16 +1,16 @@
+using EkipmanTakip.WinUI.Altyapi;
+
 namespace EkipmanTakip.WinUI;
 
-static class Program
+internal static class Program
 {
-    /// <summary>
-    ///  The main entry point for the application.
-    /// </summary>
+    /// <summary>Uygulamanın başlangıç noktası.</summary>
     [STAThread]
-    static void Main()
+    private static void Main()
     {
-        // To customize application configuration such as set high DPI settings or default font,
-        // see https://aka.ms/applicationconfiguration.
+        // Hata yakalayıcılar her şeyden önce kurulur ki hiçbir hata programı çökertmesin.
+        HataYoneticisi.Kaydet();
         ApplicationConfiguration.Initialize();
         Application.Run(new Form1());
-    }    
+    }
 }
