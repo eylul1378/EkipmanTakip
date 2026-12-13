@@ -46,3 +46,24 @@ Ayrıntılı tasarım için: [docs/TASARIM.md](docs/TASARIM.md)
 dotnet tool install -g dotnet-ef
 dotnet ef database update --project src/EkipmanTakip.DataAccess
 ```
+
+Uygulama ilk açıldığında veritabanı boşsa örnek veriler (8 kategori, 31 ekipman, son 2 yılın
+arıza ve bakım geçmişi) otomatik yüklenir.
+
+### Demo kullanıcıları
+
+| Kullanıcı adı | Şifre | Rol |
+|---------------|-------|-----|
+| yonetici | Yonetici123 | Yönetici |
+| teknisyen1 | Teknisyen123 | Teknisyen |
+| operator1 | Operator123 | Operatör |
+
+### Testler
+
+```powershell
+dotnet test
+```
+
+Birim testleri (şifreleme, doğrulama kuralları) ve entegrasyon testleri (servislerin gerçek
+veritabanında çalışması) bulunur. Entegrasyon testleri geçici `ekipman_takip_test` veritabanını
+kullanır ve iş bitince siler.
