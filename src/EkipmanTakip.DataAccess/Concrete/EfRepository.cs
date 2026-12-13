@@ -68,6 +68,9 @@ public class EfRepository<T> : IRepository<T> where T : BaseEntity
     public async Task<T> EkleAsync(T varlik)
     {
         await using var context = _contextOlustur();
+        // Otomatik değişiklik taraması kapatılır: böylece sadece bu kayıt eklenir,
+        // nesneye bağlı (Kategori, Lokasyon gibi) diğer nesneler yeniden eklenmeye çalışılmaz.
+        context.ChangeTracker.AutoDetectChangesEnabled = false;
         context.Entry(varlik).State = EntityState.Added;
         await context.SaveChangesAsync();
         return varlik;
@@ -77,6 +80,7 @@ public class EfRepository<T> : IRepository<T> where T : BaseEntity
     {
         await using var context = _contextOlustur();
         // Sadece ana kayıt güncellenir; bağlı (navigation) nesneler olduğu gibi bırakılır.
+        context.ChangeTracker.AutoDetectChangesEnabled = false;
         context.Entry(varlik).State = EntityState.Modified;
         context.Entry(varlik).Property(x => x.OlusturmaTarihi).IsModified = false;
         await context.SaveChangesAsync();
