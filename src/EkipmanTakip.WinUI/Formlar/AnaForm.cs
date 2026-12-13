@@ -1,0 +1,137 @@
+using DevExpress.XtraBars;
+using DevExpress.XtraBars.FluentDesignSystem;
+using DevExpress.XtraBars.Navigation;
+using DevExpress.XtraEditors;
+using DevExpress.XtraSplashScreen;
+using EkipmanTakip.Business.Guvenlik;
+using EkipmanTakip.WinUI.Altyapi;
+using EkipmanTakip.WinUI.Moduller;
+
+namespace EkipmanTakip.WinUI.Formlar;
+
+/// <summary>
+/// Uygulamanın ana penceresi: solda gezinme menüsü, sağda seçili ekran (modül).
+/// Aynı anda tek bir modül açıktır; menüden seçim yapılınca içerik değişir.
+/// </summary>
+public partial class AnaForm : FluentDesignForm
+{
+    /// <summary>Menüdeki her öğenin hangi modülü açtığı ve hangi yetkiyi gerektirdiği.</summary>
+    private readonly Dictionary<AccordionControlElement, (Func<ModulKontrolu> Olustur, Yetki Yetki)> _moduller;
+
+    private ModulKontrolu? _aktifModul;
+
+    /// <summary>Kullanıcı "Çıkış Yap" dediyse true: Program tekrar giriş ekranını açar.</summary>
+    public bool OturumKapatildi { get; private set; }
+
+    public AnaForm()
+    {
+        InitializeComponent();
+
+        _moduller = new()
+        {
+            [elmGostergePaneli] = (() => new GostergePaneliModulu(), Yetki.GostergePaneli),
+            [elmEkipmanlar] = (() => new YapimAsamasindaModulu("Ekipmanlar"), Yetki.EkipmanGoruntuleme),
+            [elmKategoriler] = (() => new YapimAsamasindaModulu("Kategoriler"), Yetki.EkipmanYonetimi),
+            [elmLokasyonlar] = (() => new YapimAsamasindaModulu("Lokasyonlar"), Yetki.EkipmanYonetimi),
+            [elmArizalar] = (() => new YapimAsamasindaModulu("Arıza Kayıtları"), Yetki.ArizaBildirme),
+            [elmBakimPlanlari] = (() => new YapimAsamasindaModulu("Bakım Planları"), Yetki.BakimYonetimi),
+            [elmBakimKayitlari] = (() => new YapimAsamasindaModulu("Bakım Kayıtları"), Yetki.BakimYonetimi),
+            [elmRisk] = (() => new YapimAsamasindaModulu("Risk Değerlendirme"), Yetki.RiskDegerlendirme),
+            [elmYapayZeka] = (() => new YapimAsamasindaModulu("Yapay Zeka Tahmini"), Yetki.YapayZeka),
+            [elmRaporlar] = (() => new YapimAsamasindaModulu("Raporlar"), Yetki.Raporlar),
+            [elmKullanicilar] = (() => new YapimAsamasindaModulu("Kullanıcılar"), Yetki.KullaniciYonetimi),
+        };
+
+        IkonlariAyarla();
+        YetkileriUygula();
+
+        var kullanici = Oturum.Ornek.AktifKullanici;
+        lblKullanici.Caption = $"{kullanici.AdSoyad}  ({kullanici.Rol.GorunenAd()})";
+    }
+
+    private async void AnaForm_Load(object? sender, EventArgs e)
+    {
+        await ModulAcAsync(elmGostergePaneli);
+    }
+
+    private async void menu_ElementClick(object sender, ElementClickEventArgs e)
+    {
+        if (e.Element.Style == ElementStyle.Item)
+            await ModulAcAsync(e.Element);
+    }
+
+    /// <summary>Seçilen menü öğesinin modülünü oluşturur, ekrana yerleştirir ve verilerini yükler.</summary>
+    private async Task ModulAcAsync(AccordionControlElement oge)
+    {
+        if (!_moduller.TryGetValue(oge, out var tanim) || !Oturum.Ornek.YetkiliMi(tanim.Yetki))
+            return;
+
+        var yeniModul = tanim.Olustur();
+        yeniModul.Dock = DockStyle.Fill;
+
+        anaKonteyner.SuspendLayout();
+        _aktifModul?.Dispose();
+        anaKonteyner.Controls.Clear();
+        anaKonteyner.Controls.Add(yeniModul);
+        anaKonteyner.ResumeLayout();
+
+        _aktifModul = yeniModul;
+        menu.SelectedElement = oge;
+        Text = $"{yeniModul.Baslik} - Ekipman Takip Sistemi";
+
+        // Veriler yüklenirken modülün üstünde "yükleniyor" animasyonu gösterilir.
+        var yukleniyor = SplashScreenManager.ShowOverlayForm(anaKonteyner);
+        try
+        {
+            await yeniModul.YukleAsync();
+        }
+        catch (Exception ex)
+        {
+            HataYoneticisi.Goster(ex, this);
+        }
+        finally
+        {
+            SplashScreenManager.CloseOverlayForm(yukleniyor);
+        }
+    }
+
+    /// <summary>Kullanıcının yetkisi olmayan menü öğeleri gizlenir; içi boşalan gruplar da gizlenir.</summary>
+    private void YetkileriUygula()
+    {
+        foreach (var (oge, tanim) in _moduller)
+            oge.Visible = Oturum.Ornek.YetkiliMi(tanim.Yetki);
+
+        foreach (AccordionControlElement grup in menu.Elements)
+            grup.Visible = grup.Elements.Cast<AccordionControlElement>().Any(o => o.Visible);
+    }
+
+    private void IkonlariAyarla()
+    {
+        IconOptions.SvgImage = Ikonlar.Getir(Ikonlar.Ekipman);
+        elmGostergePaneli.ImageOptions.SvgImage = Ikonlar.Getir(Ikonlar.AnaSayfa);
+        elmEkipmanlar.ImageOptions.SvgImage = Ikonlar.Getir(Ikonlar.Ekipman);
+        elmKategoriler.ImageOptions.SvgImage = Ikonlar.Getir(Ikonlar.Kategori);
+        elmLokasyonlar.ImageOptions.SvgImage = Ikonlar.Getir(Ikonlar.Lokasyon);
+        elmArizalar.ImageOptions.SvgImage = Ikonlar.Getir(Ikonlar.Ariza);
+        elmBakimPlanlari.ImageOptions.SvgImage = Ikonlar.Getir(Ikonlar.BakimPlani);
+        elmBakimKayitlari.ImageOptions.SvgImage = Ikonlar.Getir(Ikonlar.BakimKaydi);
+        elmRisk.ImageOptions.SvgImage = Ikonlar.Getir(Ikonlar.Risk);
+        elmYapayZeka.ImageOptions.SvgImage = Ikonlar.Getir(Ikonlar.YapayZeka);
+        elmRaporlar.ImageOptions.SvgImage = Ikonlar.Getir(Ikonlar.Rapor);
+        elmKullanicilar.ImageOptions.SvgImage = Ikonlar.Getir(Ikonlar.Kullanici);
+        lblKullanici.ImageOptions.SvgImage = Ikonlar.Getir(Ikonlar.Kullanici);
+        btnCikisYap.ImageOptions.SvgImage = Ikonlar.Getir(Ikonlar.Cikis);
+    }
+
+    private void btnCikisYap_ItemClick(object sender, ItemClickEventArgs e)
+    {
+        var cevap = XtraMessageBox.Show(this, "Oturumu kapatıp giriş ekranına dönmek istiyor musunuz?",
+                                        "Çıkış Yap", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+        if (cevap != DialogResult.Yes)
+            return;
+
+        Oturum.Ornek.Kapat();
+        OturumKapatildi = true;
+        Close();
+    }
+}
