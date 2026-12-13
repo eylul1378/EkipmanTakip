@@ -190,7 +190,8 @@ public class OrnekVeriOlusturucu
             int gecikme = (gun - sonrakiBakim).Days;
 
             // Bakım günü geldiyse disipline göre bakım yapılır veya ertelenir.
-            if (gecikme >= 0 && _rnd.NextDouble() < disiplin * 0.4)
+            // Disiplini düşük ekipmanlarda bakım haftalarca gecikebilir.
+            if (gecikme >= 0 && _rnd.NextDouble() < disiplin * disiplin * 0.25)
             {
                 bakimlar.Add(new BakimKaydi
                 {
