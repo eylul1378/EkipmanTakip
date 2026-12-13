@@ -1,0 +1,145 @@
+using EkipmanTakip.Business.Concrete;
+using EkipmanTakip.Business.Dogrulama;
+using EkipmanTakip.Business.VeriTohumlama;
+using EkipmanTakip.Entities.Concrete;
+using EkipmanTakip.Entities.Enums;
+
+namespace EkipmanTakip.Tests;
+
+/// <summary>Servislerin gerçek bir PostgreSQL test veritabanında doğru çalıştığını kontrol eder.</summary>
+[Collection("Veritabani")]
+public class ServisTestleri
+{
+    private readonly TestVeritabani _db;
+
+    public ServisTestleri(TestVeritabani db) => _db = db;
+
+    [Fact]
+    public void OrnekVeriler_Yuklendi()
+    {
+        Assert.Equal(OrnekVeriOlusturucu.DemoKullanicilar.Length, _db.KullaniciSayisi);
+        Assert.Equal(8, _db.KategoriSayisi);
+        Assert.Equal(31, _db.EkipmanSayisi);
+        Assert.True(_db.ArizaSayisi > 100, $"Arıza sayısı: {_db.ArizaSayisi}");
+        Assert.True(_db.BakimSayisi > 100, $"Bakım sayısı: {_db.BakimSayisi}");
+        Assert.Equal(4, _db.AcikArizaSayisi);
+    }
+
+    [Fact]
+    public async Task Giris_DogruVeYanlisSifre()
+    {
+        var servis = new KullaniciServisi(_db.ContextOlustur);
+        var kullanici = await servis.GirisYapAsync(" YONETICI ", "Yonetici123");
+        Assert.NotNull(kullanici);
+        Assert.Equal(KullaniciRolu.Yonetici, kullanici!.Rol);
+        Assert.Null(await servis.GirisYapAsync("yonetici", "yanlis123"));
+        Assert.Null(await servis.GirisYapAsync("olmayan", "Yonetici123"));
+    }
+
+    [Fact]
+    public async Task ArizaAkisi_EkipmanDurumunuGunceller()
+    {
+        var ekipmanServisi = new EkipmanServisi(_db.ContextOlustur);
+        var arizaServisi = new ArizaServisi(_db.ContextOlustur);
+        var kullanicilar = await new KullaniciServisi(_db.ContextOlustur).TumunuGetirAsync();
+        var kategori = (await new KategoriServisi(_db.ContextOlustur).TumunuGetirAsync()).First();
+        var lokasyon = (await new LokasyonServisi(_db.ContextOlustur).TumunuGetirAsync()).First();
+
+        var ekipman = await ekipmanServisi.EkleAsync(new Ekipman
+        {
+            Kod = " test-ariza-1 ", Ad = "Test Ekipmanı", KategoriId = kategori.Id, LokasyonId = lokasyon.Id,
+            AlimTarihi = DateTime.Today.AddYears(-2),
+        });
+        Assert.Equal("TEST-ARIZA-1", ekipman.Kod);
+
+        var ariza = await arizaServisi.EkleAsync(new ArizaKaydi
+        {
+            EkipmanId = ekipman.Id, BildirenKullaniciId = kullanicilar.First(k => k.Rol == KullaniciRolu.Operator).Id,
+            Baslik = "Test arızası", ArizaTarihi = DateTime.Now.AddHours(-2),
+        });
+        Assert.Equal(EkipmanDurumu.Arizali, (await ekipmanServisi.GetirAsync(ekipman.Id))!.Durum);
+
+        // Operatör arızaya atanamaz.
+        var operatorId = kullanicilar.First(k => k.Rol == KullaniciRolu.Operator).Id;
+        await Assert.ThrowsAsync<DogrulamaHatasi>(() => arizaServisi.TeknisyenAtaAsync(ariza.Id, operatorId));
+
+        await arizaServisi.TeknisyenAtaAsync(ariza.Id, kullanicilar.First(k => k.Rol == KullaniciRolu.Teknisyen).Id);
+        await arizaServisi.CozAsync(ariza.Id, "Parça değiştirildi", 1.5, 750);
+
+        Assert.Equal(EkipmanDurumu.Calisiyor, (await ekipmanServisi.GetirAsync(ekipman.Id))!.Durum);
+        var kapali = await arizaServisi.GetirAsync(ariza.Id);
+        Assert.Equal(ArizaDurumu.Cozuldu, kapali!.Durum);
+        await Assert.ThrowsAsync<DogrulamaHatasi>(() => arizaServisi.CozAsync(ariza.Id, "tekrar", 0, 0));
+
+        // Açık arızası olmayan ekipman silinebilir (pasife alınır).
+        await ekipmanServisi.SilAsync(ekipman.Id);
+        Assert.DoesNotContain(await ekipmanServisi.TumunuGetirAsync(), e => e.Id == ekipman.Id);
+    }
+
+    [Fact]
+    public async Task AyniKodlaIkinciEkipman_Eklenemez()
+    {
+        var servis = new EkipmanServisi(_db.ContextOlustur);
+        var mevcut = (await servis.TumunuGetirAsync()).First();
+        var kopya = new Ekipman
+        {
+            Kod = mevcut.Kod.ToLower(), Ad = "Kopya", KategoriId = mevcut.KategoriId, LokasyonId = mevcut.LokasyonId,
+        };
+        await Assert.ThrowsAsync<DogrulamaHatasi>(() => servis.EkleAsync(kopya));
+    }
+
+    [Fact]
+    public async Task BakimKaydi_PlaninTarihleriniGunceller()
+    {
+        var planServisi = new BakimPlaniServisi(_db.ContextOlustur);
+        var plan = (await planServisi.DetayliListeleAsync()).First();
+        var teknisyen = (await new KullaniciServisi(_db.ContextOlustur).TeknisyenleriGetirAsync()).First();
+
+        await new BakimKaydiServisi(_db.ContextOlustur).EkleAsync(new BakimKaydi
+        {
+            EkipmanId = plan.EkipmanId, BakimPlaniId = plan.Id, TeknisyenId = teknisyen.Id,
+            BakimTarihi = DateTime.Now, YapilanIslemler = "Test bakımı",
+        });
+
+        var guncel = await planServisi.GetirAsync(plan.Id);
+        Assert.Equal(DateTime.Today, guncel!.SonBakimTarihi);
+        Assert.Equal(DateTime.Today.AddDays(plan.PeriyotGun), guncel.SonrakiBakimTarihi);
+        Assert.False(guncel.GeciktiMi);
+    }
+
+    [Fact]
+    public async Task EkipmaniOlanKategori_Silinemez()
+    {
+        var servis = new KategoriServisi(_db.ContextOlustur);
+        var kategori = (await servis.TumunuGetirAsync()).First();
+        await Assert.ThrowsAsync<DogrulamaHatasi>(() => servis.SilAsync(kategori.Id));
+    }
+
+    [Fact]
+    public async Task SonYonetici_Silinemez()
+    {
+        var servis = new KullaniciServisi(_db.ContextOlustur);
+        var yonetici = (await servis.TumunuGetirAsync()).Single(k => k.Rol == KullaniciRolu.Yonetici);
+        await Assert.ThrowsAsync<DogrulamaHatasi>(() => servis.SilAsync(yonetici.Id));
+    }
+
+    [Fact]
+    public async Task KayitOlanKullanici_GirisYapabilir_SifreDegistirebilir()
+    {
+        var servis = new KullaniciServisi(_db.ContextOlustur);
+        var yeni = await servis.KayitEtAsync(new Kullanici
+        {
+            KullaniciAdi = "test.kullanici", Ad = "Test", Soyad = "Kullanıcı", Rol = KullaniciRolu.Operator,
+        }, "Ilksifre1");
+
+        Assert.NotNull(await servis.GirisYapAsync("test.kullanici", "Ilksifre1"));
+        await servis.SifreDegistirAsync(yeni.Id, "Ilksifre1", "Yenisifre2");
+        Assert.Null(await servis.GirisYapAsync("test.kullanici", "Ilksifre1"));
+        Assert.NotNull(await servis.GirisYapAsync("test.kullanici", "Yenisifre2"));
+
+        await Assert.ThrowsAsync<DogrulamaHatasi>(() => servis.KayitEtAsync(new Kullanici
+        {
+            KullaniciAdi = "test.kullanici", Ad = "X", Soyad = "Y", Rol = KullaniciRolu.Operator,
+        }, "Baskasifre3"));
+    }
+}
