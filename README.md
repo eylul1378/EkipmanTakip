@@ -8,6 +8,10 @@ olasılığını tahmin eden bir Windows masaüstü otomasyon sistemidir.
 
 > Proje geliştirme aşamasındadır.
 
+| Giriş ekranı | Gösterge paneli |
+|---|---|
+| ![Giriş](docs/ekran-goruntuleri/01-giris.png) | ![Gösterge paneli](docs/ekran-goruntuleri/02-gosterge-paneli.png) |
+
 ## Teknolojiler
 
 - C# / .NET 10 — Windows Forms
