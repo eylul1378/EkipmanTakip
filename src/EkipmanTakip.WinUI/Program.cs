@@ -11,6 +11,7 @@ internal static class Program
         // Hata yakalayıcılar her şeyden önce kurulur ki hiçbir hata programı çökertmesin.
         HataYoneticisi.Kaydet();
         ApplicationConfiguration.Initialize();
+        TemaYoneticisi.Baslat();
         Application.Run(new Form1());
     }
 }
