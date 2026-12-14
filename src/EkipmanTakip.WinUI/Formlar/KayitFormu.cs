@@ -42,6 +42,31 @@ public partial class KayitFormu : XtraForm
         return editor;
     }
 
+    /// <summary>Tarih alanını tarih + saat girilecek şekilde ayarlar (ör. 14.12.2026 16:30).</summary>
+    protected static void TarihSaatAyarla(DateEdit tarih)
+    {
+        tarih.Properties.CalendarTimeEditing = DevExpress.Utils.DefaultBoolean.True;
+        tarih.Properties.DisplayFormat.FormatType = DevExpress.Utils.FormatType.DateTime;
+        tarih.Properties.DisplayFormat.FormatString = "dd.MM.yyyy HH:mm";
+        tarih.Properties.EditFormat.FormatType = DevExpress.Utils.FormatType.DateTime;
+        tarih.Properties.EditFormat.FormatString = "dd.MM.yyyy HH:mm";
+        tarih.Properties.MaskSettings.Configure<DevExpress.XtraEditors.Mask.MaskSettings.DateTime>(
+            m => m.MaskExpression = "dd.MM.yyyy HH:mm");
+        tarih.Properties.AllowNullInput = DevExpress.Utils.DefaultBoolean.False;
+    }
+
+    /// <summary>Formu sadece görüntüleme moduna alır: alanlar değiştirilemez, Kaydet gizlenir.</summary>
+    protected void SaltOkunurYap()
+    {
+        foreach (Control kontrol in layout.Controls)
+        {
+            if (kontrol is BaseEdit alan)
+                alan.Properties.ReadOnly = true;
+        }
+        btnKaydet.Visible = false;
+        btnIptal.Text = "Kapat";
+    }
+
     /// <summary>Boş bırakılan metin alanları veritabanına null olarak yazılır.</summary>
     protected static string? BosIseNull(string? metin)
         => string.IsNullOrWhiteSpace(metin) ? null : metin.Trim();

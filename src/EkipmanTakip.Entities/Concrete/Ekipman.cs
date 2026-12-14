@@ -62,5 +62,8 @@ public class Ekipman : BaseEntity
     [Display(Name = "Garantide mi")]
     public bool GarantideMi => GarantiBitisTarihi.HasValue && GarantiBitisTarihi.Value >= DateTime.Today;
 
-    public override string ToString() => $"{Kod} - {Ad}";
+    /// <summary>Açılır listelerde gösterilen "KOD - Ad" yazısı (veritabanına yazılmaz).</summary>
+    public string KodVeAd => $"{Kod} - {Ad}";
+
+    public override string ToString() => KodVeAd;
 }

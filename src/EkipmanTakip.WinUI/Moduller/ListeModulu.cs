@@ -4,6 +4,7 @@ using System.Globalization;
 using DevExpress.Data;
 using DevExpress.Utils;
 using DevExpress.XtraBars;
+using DevExpress.XtraBars.Ribbon;
 using DevExpress.XtraEditors;
 using DevExpress.XtraEditors.Controls;
 using DevExpress.XtraGrid.Columns;
@@ -49,6 +50,8 @@ public partial class ListeModulu : ModulKontrolu
         gridView.AppearancePrint.HeaderPanel.TextOptions.WordWrap = WordWrap.Wrap;
         gridView.AppearancePrint.Row.Font = new Font("Segoe UI", 8F);
         gridView.AppearancePrint.Row.TextOptions.WordWrap = WordWrap.Wrap;
+
+        gridView.FocusedRowChanged += (_, _) => SecimDegisti();
     }
 
     // ---- Alt sınıfların ezdiği (override) metotlar ----
@@ -74,12 +77,19 @@ public partial class ListeModulu : ModulKontrolu
     /// <summary>Satırın rengini belirler (ör. arızalı ekipman kırmızı).</summary>
     protected virtual void SatirStili(object satir, RowStyleEventArgs e) { }
 
+    /// <summary>Tabloda seçili satır değişince çağrılır (ör. düğmeleri seçili kayda göre açıp kapatmak için).</summary>
+    protected virtual void SecimDegisti() { }
+
+    /// <summary>Kayıtlar silinebilir mi? Silinmemesi gereken kayıtlarda (ör. arıza geçmişi) Sil düğmesi gizlenir.</summary>
+    protected virtual bool SilinebilirMi => true;
+
     // ---- Ortak davranış ----
 
     public override async Task YukleAsync()
     {
         // Yetkisi olmayan kullanıcı Yeni / Düzenle / Sil düğmelerini görmez.
         grpKayit.Visible = Oturum.YetkiliMi(DuzenlemeYetkisi);
+        btnSil.Visibility = SilinebilirMi ? BarItemVisibility.Always : BarItemVisibility.Never;
         await VerileriYenileAsync();
         _yuklendi = true;
     }
@@ -107,6 +117,7 @@ public partial class ListeModulu : ModulKontrolu
             KaydiSec(secilecekId.Value);
 
         lblKayitSayisi.Text = $"{liste.Count} kayıt";
+        SecimDegisti();
     }
 
     private void KaydiSec(int id)
@@ -161,6 +172,13 @@ public partial class ListeModulu : ModulKontrolu
             if (e.Button.Kind == ButtonPredefines.Delete)
                 filtre.EditValue = null;
         };
+        FiltreEkle((BaseEdit)filtre, genislik);
+    }
+
+    /// <summary>Filtre paneline herhangi bir düzenleyici ekler (ör. "Kapananları da göster" kutucuğu).
+    /// Değeri değişince liste yeniden yüklenir.</summary>
+    protected void FiltreEkle(BaseEdit filtre, int genislik)
+    {
         filtre.EditValueChanged += async (_, _) =>
         {
             if (!_yuklendi)
@@ -177,6 +195,42 @@ public partial class ListeModulu : ModulKontrolu
         filtre.Size = new Size(genislik, 28);
         filtre.Margin = new Padding(3, 3, 12, 3);
         filtrePaneli.Controls.Add(filtre);
+    }
+
+    // ---- Ekrana özel Ribbon düğmeleri ----
+
+    /// <summary>Ribbon'a, Kayıt grubunun hemen sağına yeni bir düğme grubu ekler.</summary>
+    protected RibbonPageGroup GrupEkle(string baslik)
+    {
+        var grup = new RibbonPageGroup(baslik) { AllowTextClipping = false, ShowCaptionButton = false };
+        sayfaIslemler.Groups.Insert(sayfaIslemler.Groups.IndexOf(grpKayit) + 1, grup);
+        return grup;
+    }
+
+    /// <summary>
+    /// Gruba büyük bir düğme ekler. Düğmeye basılınca verilen işlem çalışır;
+    /// işlem başarılı olursa liste yenilenir, hata olursa kullanıcıya gösterilir.
+    /// </summary>
+    protected BarButtonItem DugmeEkle(RibbonPageGroup grup, string baslik, string ikon, Func<BaseEntity, Task<bool>> islem)
+    {
+        var dugme = new BarButtonItem(ribbon.Manager, baslik) { RibbonStyle = RibbonItemStyles.Large };
+        dugme.ImageOptions.SvgImage = Ikonlar.Getir(ikon);
+        dugme.ItemClick += async (_, _) =>
+        {
+            if (SeciliKayit is not { } kayit)
+                return;
+            try
+            {
+                if (await islem(kayit))
+                    await VerileriYenileAsync(kayit.Id);
+            }
+            catch (Exception ex)
+            {
+                HataYoneticisi.Goster(ex, FindForm());
+            }
+        };
+        grup.ItemLinks.Add(dugme);
+        return dugme;
     }
 
     // ---- Düğmeler ----

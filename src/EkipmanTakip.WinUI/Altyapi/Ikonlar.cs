@@ -25,6 +25,10 @@ internal static class Ikonlar
     public const string Yenile = "svgimages/icon builder/actions_refresh.svg";
     public const string Excel = "svgimages/export/exporttoxlsx.svg";
     public const string Pdf = "svgimages/export/exporttopdf.svg";
+    public const string TeknisyenAta = "svgimages/icon builder/actions_user.svg";
+    public const string ParcaBekleniyor = "svgimages/icon builder/actions_clock.svg";
+    public const string Cozuldu = "svgimages/icon builder/actions_checkcircled.svg";
+    public const string Iptal = "svgimages/outlook inspired/cancel.svg";
 
     /// <summary>İkonu bulamazsa null döner (ikon eksikliği programı durdurmasın).</summary>
     public static SvgImage? Getir(string yol)
