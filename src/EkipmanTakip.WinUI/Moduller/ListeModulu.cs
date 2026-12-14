@@ -9,6 +9,8 @@ using DevExpress.XtraEditors.Controls;
 using DevExpress.XtraGrid.Columns;
 using DevExpress.XtraGrid.Views.Base;
 using DevExpress.XtraGrid.Views.Grid;
+using DevExpress.XtraPrinting;
+using DevExpress.XtraPrinting.Links;
 using EkipmanTakip.Business.Guvenlik;
 using EkipmanTakip.Entities.Abstract;
 using EkipmanTakip.WinUI.Altyapi;
@@ -38,6 +40,14 @@ public partial class ListeModulu : ModulKontrolu
         btnYenile.ImageOptions.SvgImage = Ikonlar.Getir(Ikonlar.Yenile);
         btnExcel.ImageOptions.SvgImage = Ikonlar.Getir(Ikonlar.Excel);
         btnPdf.ImageOptions.SvgImage = Ikonlar.Getir(Ikonlar.Pdf);
+
+        // Yazdırma / PDF görünümü: küçük yazı, uzun metinler alt satıra kayar.
+        gridView.OptionsPrint.AutoWidth = true;
+        gridView.OptionsPrint.UsePrintStyles = true;
+        gridView.AppearancePrint.HeaderPanel.Font = new Font("Segoe UI", 8F, FontStyle.Bold);
+        gridView.AppearancePrint.HeaderPanel.TextOptions.WordWrap = WordWrap.Wrap;
+        gridView.AppearancePrint.Row.Font = new Font("Segoe UI", 8F);
+        gridView.AppearancePrint.Row.TextOptions.WordWrap = WordWrap.Wrap;
     }
 
     // ---- Alt sınıfların ezdiği (override) metotlar ----
@@ -236,7 +246,39 @@ public partial class ListeModulu : ModulKontrolu
         => DisaAktar("xlsx", "Excel dosyası (*.xlsx)|*.xlsx", gridControl.ExportToXlsx);
 
     private void btnPdf_ItemClick(object sender, ItemClickEventArgs e)
-        => DisaAktar("pdf", "PDF dosyası (*.pdf)|*.pdf", gridControl.ExportToPdf);
+        => DisaAktar("pdf", "PDF dosyası (*.pdf)|*.pdf", PdfOlustur);
+
+    /// <summary>Tabloyu yatay A4 sayfaya, üstte başlık ve tarih, altta sayfa numarasıyla PDF'e aktarır.</summary>
+    private void PdfOlustur(string dosya)
+    {
+        // Ekrandaki en az genişlik sınırları PDF'te diğer sütunları sıkıştırmasın diye geçici olarak kaldırılır.
+        var enAzGenislikler = gridView.Columns.ToDictionary(s => s, s => s.MinWidth);
+        foreach (var sutun in enAzGenislikler.Keys)
+            sutun.MinWidth = 0;
+
+        try
+        {
+            using var yazdirma = new PrintingSystem();
+            using var link = new PrintableComponentLink(yazdirma)
+            {
+                Component = gridControl,
+                Landscape = true,
+                Margins = new System.Drawing.Printing.Margins(30, 30, 40, 40),
+            };
+            link.PageHeaderFooter = new PageHeaderFooter(
+                new PageHeaderArea(new[] { Baslik, "", DateTime.Now.ToString("dd.MM.yyyy HH:mm") },
+                                   new Font("Segoe UI", 11F, FontStyle.Bold), BrickAlignment.Near),
+                new PageFooterArea(new[] { "Ekipman Takip Sistemi", "", "Sayfa [Page # of Pages #]" },
+                                   new Font("Segoe UI", 8F), BrickAlignment.Near));
+            link.CreateDocument();
+            link.ExportToPdf(dosya);
+        }
+        finally
+        {
+            foreach (var (sutun, enAz) in enAzGenislikler)
+                sutun.MinWidth = enAz;
+        }
+    }
 
     /// <summary>Tabloyu (arama ve filtreler uygulanmış haliyle) seçilen dosyaya aktarır.</summary>
     private void DisaAktar(string uzanti, string dosyaTuru, Action<string> aktar)
@@ -244,7 +286,8 @@ public partial class ListeModulu : ModulKontrolu
         using var pencere = new XtraSaveFileDialog
         {
             Filter = dosyaTuru,
-            FileName = $"{Baslik} {DateTime.Today:yyyy-MM-dd}.{uzanti}",
+            // Dosya adında saat de olduğu için her aktarım ayrı bir dosyaya kaydedilir.
+            FileName = $"{Baslik} {DateTime.Now:yyyy-MM-dd HH.mm}.{uzanti}",
         };
         if (pencere.ShowDialog(FindForm()) != DialogResult.OK)
             return;
