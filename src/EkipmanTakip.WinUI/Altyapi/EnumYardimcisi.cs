@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.Reflection;
+using DevExpress.XtraEditors.Controls;
 
 namespace EkipmanTakip.WinUI.Altyapi;
 
@@ -11,5 +12,19 @@ internal static class EnumYardimcisi
     {
         var alan = deger.GetType().GetField(deger.ToString());
         return alan?.GetCustomAttribute<DisplayAttribute>()?.GetName() ?? deger.ToString();
+    }
+
+    /// <summary>Açılır listeyi enum değerleriyle doldurur (ekranda Türkçe adı, arkada enum değeri).</summary>
+    public static void Doldur<TEnum>(ImageComboBoxItemCollection ogeler, Func<TEnum, bool>? filtre = null)
+        where TEnum : struct, Enum
+    {
+        ogeler.BeginUpdate();
+        ogeler.Clear();
+        foreach (var deger in Enum.GetValues<TEnum>())
+        {
+            if (filtre == null || filtre(deger))
+                ogeler.Add(new ImageComboBoxItem(deger.GorunenAd(), deger));
+        }
+        ogeler.EndUpdate();
     }
 }
