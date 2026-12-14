@@ -15,6 +15,8 @@ olasılığını tahmin eden bir Windows masaüstü otomasyon sistemidir.
 | ![Ekipmanlar](docs/ekran-goruntuleri/03-ekipmanlar.png) | ![Ekipman düzenleme](docs/ekran-goruntuleri/04-ekipman-duzenleme.png) |
 | **Doğrulama uyarısı** | **Lokasyonlar** |
 | ![Doğrulama uyarısı](docs/ekran-goruntuleri/05-dogrulama-uyarisi.png) | ![Lokasyonlar](docs/ekran-goruntuleri/06-lokasyonlar.png) |
+| **Arıza kayıtları** | **Kapanmış arıza detayı** |
+| ![Arıza kayıtları](docs/ekran-goruntuleri/07-ariza-kayitlari.png) | ![Arıza detayı](docs/ekran-goruntuleri/08-ariza-detayi.png) |
 
 ## Teknolojiler
 
