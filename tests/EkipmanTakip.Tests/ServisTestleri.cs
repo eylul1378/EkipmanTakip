@@ -77,6 +77,21 @@ public class ServisTestleri
     }
 
     [Fact]
+    public async Task EkipmanFiltreleri_SadeceUyanlariGetirir()
+    {
+        var servis = new EkipmanServisi(_db.ContextOlustur);
+        var kategori = (await new KategoriServisi(_db.ContextOlustur).TumunuGetirAsync()).First();
+
+        var kategoridekiler = await servis.DetayliListeleAsync(kategoriId: kategori.Id);
+        var arizalilar = await servis.DetayliListeleAsync(durum: EkipmanDurumu.Arizali);
+
+        Assert.NotEmpty(kategoridekiler);
+        Assert.All(kategoridekiler, e => Assert.Equal(kategori.Id, e.KategoriId));
+        Assert.All(kategoridekiler, e => Assert.NotNull(e.Kategori));
+        Assert.All(arizalilar, e => Assert.Equal(EkipmanDurumu.Arizali, e.Durum));
+    }
+
+    [Fact]
     public async Task EkipmanSayilari_ToplamEkipmanaEsittir()
     {
         int toplam = (await new EkipmanServisi(_db.ContextOlustur).TumunuGetirAsync()).Count;

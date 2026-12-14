@@ -30,7 +30,7 @@ public partial class AnaForm : FluentDesignForm
         _moduller = new()
         {
             [elmGostergePaneli] = (() => new GostergePaneliModulu(), Yetki.GostergePaneli),
-            [elmEkipmanlar] = (() => new YapimAsamasindaModulu("Ekipmanlar"), Yetki.EkipmanGoruntuleme),
+            [elmEkipmanlar] = (() => new EkipmanlarModulu(), Yetki.EkipmanGoruntuleme),
             [elmKategoriler] = (() => new KategorilerModulu(), Yetki.EkipmanYonetimi),
             [elmLokasyonlar] = (() => new LokasyonlarModulu(), Yetki.EkipmanYonetimi),
             [elmArizalar] = (() => new YapimAsamasindaModulu("Arıza Kayıtları"), Yetki.ArizaBildirme),
