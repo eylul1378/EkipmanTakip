@@ -17,11 +17,19 @@ public class ArizaServisi : ServisBase<ArizaKaydi>
     {
     }
 
-    public async Task<List<ArizaKaydi>> DetayliListeleAsync(bool sadeceAciklar = false, int? ekipmanId = null)
+    /// <summary>
+    /// Arızaları ekipman, bildiren ve teknisyen bilgileriyle getirir (en yeni üstte).
+    /// Durum seçilmişse sadece o durumdakiler, seçilmemişse "sadeceAciklar" ayarına göre açıklar veya hepsi gelir.
+    /// </summary>
+    public async Task<List<ArizaKaydi>> DetayliListeleAsync(bool sadeceAciklar = false, int? ekipmanId = null,
+                                                             ArizaDurumu? durum = null, OncelikSeviyesi? oncelik = null)
     {
         var liste = await Repo.ListeleAsync(
-            a => (!sadeceAciklar || (a.Durum != ArizaDurumu.Cozuldu && a.Durum != ArizaDurumu.Iptal)) &&
-                 (ekipmanId == null || a.EkipmanId == ekipmanId),
+            a => (durum != null
+                      ? a.Durum == durum
+                      : !sadeceAciklar || (a.Durum != ArizaDurumu.Cozuldu && a.Durum != ArizaDurumu.Iptal)) &&
+                 (ekipmanId == null || a.EkipmanId == ekipmanId) &&
+                 (oncelik == null || a.Oncelik == oncelik),
             false,
             a => a.Ekipman, a => a.BildirenKullanici, a => a.AtananTeknisyen);
         return liste.OrderByDescending(a => a.ArizaTarihi).ToList();

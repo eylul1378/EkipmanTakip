@@ -77,6 +77,25 @@ public class ServisTestleri
     }
 
     [Fact]
+    public async Task ArizaFiltreleri_DurumVeOncelikeGoreGetirir()
+    {
+        var servis = new ArizaServisi(_db.ContextOlustur);
+
+        var aciklar = await servis.DetayliListeleAsync(sadeceAciklar: true);
+        var tumu = await servis.DetayliListeleAsync();
+        var cozulenler = await servis.DetayliListeleAsync(sadeceAciklar: true, durum: ArizaDurumu.Cozuldu);
+        var aciller = await servis.DetayliListeleAsync(oncelik: OncelikSeviyesi.Acil);
+
+        Assert.All(aciklar, a => Assert.False(a.KapaliMi));
+        Assert.True(tumu.Count > aciklar.Count);
+        // Durum seçilince "sadece açıklar" ayarı yerine seçilen durum geçerli olur.
+        Assert.NotEmpty(cozulenler);
+        Assert.All(cozulenler, a => Assert.Equal(ArizaDurumu.Cozuldu, a.Durum));
+        Assert.All(aciller, a => Assert.Equal(OncelikSeviyesi.Acil, a.Oncelik));
+        Assert.All(tumu, a => Assert.NotNull(a.Ekipman));
+    }
+
+    [Fact]
     public async Task EkipmanFiltreleri_SadeceUyanlariGetirir()
     {
         var servis = new EkipmanServisi(_db.ContextOlustur);
