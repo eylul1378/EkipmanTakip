@@ -9,6 +9,7 @@ using DevExpress.XtraEditors.Controls;
 using DevExpress.XtraGrid.Columns;
 using DevExpress.XtraGrid.Views.Base;
 using DevExpress.XtraGrid.Views.Grid;
+using DevExpress.XtraEditors.Repository;
 using DevExpress.XtraPrinting;
 using DevExpress.XtraPrinting.Links;
 using EkipmanTakip.Business.Guvenlik;
@@ -256,6 +257,16 @@ public partial class ListeModulu : ModulKontrolu
         foreach (var sutun in enAzGenislikler.Keys)
             sutun.MinWidth = 0;
 
+        // Sığmayan uzun yazılar (ör. lokasyon) kesilmesin, hücre içinde alt satıra kaysın.
+        var otomatikYukseklik = gridView.OptionsView.RowAutoHeight;
+        gridView.OptionsView.RowAutoHeight = true;
+        var cokSatirli = new RepositoryItemMemoEdit { WordWrap = true };
+        var yaziSutunlari = gridView.Columns
+            .Where(s => s.ColumnEdit == null && s.ColumnType == typeof(string))
+            .ToList();
+        foreach (var sutun in yaziSutunlari)
+            sutun.ColumnEdit = cokSatirli;
+
         try
         {
             using var yazdirma = new PrintingSystem();
@@ -277,6 +288,10 @@ public partial class ListeModulu : ModulKontrolu
         {
             foreach (var (sutun, enAz) in enAzGenislikler)
                 sutun.MinWidth = enAz;
+            gridView.OptionsView.RowAutoHeight = otomatikYukseklik;
+            foreach (var sutun in yaziSutunlari)
+                sutun.ColumnEdit = null;
+            cokSatirli.Dispose();
         }
     }
 
