@@ -213,8 +213,10 @@ namespace EkipmanTakip.WinUI.Moduller
             this.lblKayitSayisi.Dock = System.Windows.Forms.DockStyle.Bottom;
             this.lblKayitSayisi.Location = new System.Drawing.Point(0, 572);
             this.lblKayitSayisi.Name = "lblKayitSayisi";
-            this.lblKayitSayisi.Padding = new System.Windows.Forms.Padding(10, 6, 0, 0);
-            this.lblKayitSayisi.Size = new System.Drawing.Size(1000, 28);
+            this.lblKayitSayisi.Appearance.TextOptions.VAlignment = DevExpress.Utils.VertAlignment.Center;
+            this.lblKayitSayisi.Appearance.Options.UseTextOptions = true;
+            this.lblKayitSayisi.Padding = new System.Windows.Forms.Padding(10, 0, 0, 0);
+            this.lblKayitSayisi.Size = new System.Drawing.Size(1000, 32);
             this.lblKayitSayisi.TabIndex = 3;
             //
             // ListeModulu

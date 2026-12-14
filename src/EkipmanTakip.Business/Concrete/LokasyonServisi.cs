@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using EkipmanTakip.Business.Dogrulama;
 using EkipmanTakip.DataAccess.Concrete;
 using EkipmanTakip.DataAccess.Context;
@@ -14,6 +15,16 @@ public class LokasyonServisi : ServisBase<Lokasyon>
 
     public override async Task<List<Lokasyon>> TumunuGetirAsync()
         => (await Repo.ListeleAsync()).OrderBy(l => l.Bina).ThenBy(l => l.Ad).ToList();
+
+    /// <summary>Her lokasyona kaç aktif ekipman bağlı olduğunu döner (lokasyon Id → ekipman sayısı).</summary>
+    public async Task<Dictionary<int, int>> EkipmanSayilariAsync()
+    {
+        await using var context = ContextOlustur();
+        return await context.Ekipmanlar
+            .Where(e => e.AktifMi)
+            .GroupBy(e => e.LokasyonId)
+            .ToDictionaryAsync(g => g.Key, g => g.Count());
+    }
 
     protected override void Duzenle(Lokasyon l)
     {

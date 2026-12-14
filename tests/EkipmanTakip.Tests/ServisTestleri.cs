@@ -77,6 +77,17 @@ public class ServisTestleri
     }
 
     [Fact]
+    public async Task EkipmanSayilari_ToplamEkipmanaEsittir()
+    {
+        int toplam = (await new EkipmanServisi(_db.ContextOlustur).TumunuGetirAsync()).Count;
+        var kategoriSayilari = await new KategoriServisi(_db.ContextOlustur).EkipmanSayilariAsync();
+        var lokasyonSayilari = await new LokasyonServisi(_db.ContextOlustur).EkipmanSayilariAsync();
+
+        Assert.Equal(toplam, kategoriSayilari.Values.Sum());
+        Assert.Equal(toplam, lokasyonSayilari.Values.Sum());
+    }
+
+    [Fact]
     public async Task AyniKodlaIkinciEkipman_Eklenemez()
     {
         var servis = new EkipmanServisi(_db.ContextOlustur);

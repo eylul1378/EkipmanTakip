@@ -30,6 +30,8 @@ public partial class KayitFormu : XtraForm
     /// <summary>Forma etiketli bir alan ekler. Alanlar eklendikleri sırayla alt alta dizilir.</summary>
     protected T AlanEkle<T>(string etiket, T editor, int yukseklik = 0) where T : Control
     {
+        // Erişilebilir ad: ekran okuyucular ve otomatik testler alanı bu adla bulur.
+        editor.AccessibleName = etiket.TrimEnd(' ', '*');
         var oge = layoutKok.AddItem(etiket, editor);
         if (yukseklik > 0)
         {
