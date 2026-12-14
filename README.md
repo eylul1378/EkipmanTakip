@@ -11,6 +11,10 @@ olasılığını tahmin eden bir Windows masaüstü otomasyon sistemidir.
 | Giriş ekranı | Gösterge paneli |
 |---|---|
 | ![Giriş](docs/ekran-goruntuleri/01-giris.png) | ![Gösterge paneli](docs/ekran-goruntuleri/02-gosterge-paneli.png) |
+| **Ekipman listesi** | **Ekipman düzenleme** |
+| ![Ekipmanlar](docs/ekran-goruntuleri/03-ekipmanlar.png) | ![Ekipman düzenleme](docs/ekran-goruntuleri/04-ekipman-duzenleme.png) |
+| **Doğrulama uyarısı** | **Lokasyonlar** |
+| ![Doğrulama uyarısı](docs/ekran-goruntuleri/05-dogrulama-uyarisi.png) | ![Lokasyonlar](docs/ekran-goruntuleri/06-lokasyonlar.png) |
 
 ## Teknolojiler
 
