@@ -12,9 +12,14 @@ public class BakimPlaniServisi : ServisBase<BakimPlani>
     {
     }
 
-    public async Task<List<BakimPlani>> DetayliListeleAsync(int? ekipmanId = null)
+    /// <summary>Planları ekipman bilgisiyle getirir (en yakın bakım üstte).</summary>
+    /// <param name="sonrakiEnGec">Verilirse sadece sonraki bakımı bu tarihe kadar olanlar gelir (gecikenler dahil).</param>
+    public async Task<List<BakimPlani>> DetayliListeleAsync(int? ekipmanId = null, DateTime? sonrakiEnGec = null)
     {
-        var liste = await Repo.ListeleAsync(p => ekipmanId == null || p.EkipmanId == ekipmanId, false, p => p.Ekipman);
+        var liste = await Repo.ListeleAsync(
+            p => (ekipmanId == null || p.EkipmanId == ekipmanId) &&
+                 (sonrakiEnGec == null || p.SonrakiBakimTarihi <= sonrakiEnGec),
+            false, p => p.Ekipman);
         return liste.OrderBy(p => p.SonrakiBakimTarihi).ToList();
     }
 

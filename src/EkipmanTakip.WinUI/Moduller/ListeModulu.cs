@@ -94,7 +94,8 @@ public partial class ListeModulu : ModulKontrolu
         _yuklendi = true;
     }
 
-    protected BaseEntity? SeciliKayit => gridView.GetFocusedRow() as BaseEntity;
+    /// <summary>Seçili kayıt. Tablo dışında görünümü olan ekranlar (ör. takvim) bunu ezebilir.</summary>
+    protected virtual BaseEntity? SeciliKayit => gridView.GetFocusedRow() as BaseEntity;
 
     /// <summary>Verileri yeniden yükler; mümkünse önceki (veya verilen) kayıt seçili kalır.</summary>
     protected async Task VerileriYenileAsync(int? secilecekId = null)
@@ -218,7 +219,11 @@ public partial class ListeModulu : ModulKontrolu
         dugme.ItemClick += async (_, _) =>
         {
             if (SeciliKayit is not { } kayit)
+            {
+                XtraMessageBox.Show(FindForm(), "Lütfen önce bir kayıt seçin.", baslik,
+                                    MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
+            }
             try
             {
                 if (await islem(kayit))
@@ -250,7 +255,8 @@ public partial class ListeModulu : ModulKontrolu
             await FormAcAsync(kayit);
     }
 
-    private async Task FormAcAsync(BaseEntity? secili)
+    /// <summary>Yeni kayıt veya düzenleme formunu açar; kaydedilirse liste yenilenir.</summary>
+    protected async Task FormAcAsync(BaseEntity? secili)
     {
         try
         {

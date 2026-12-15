@@ -1,5 +1,4 @@
 using DevExpress.XtraEditors;
-using DevExpress.XtraGrid.Views.Grid;
 using EkipmanTakip.Business.Concrete;
 using EkipmanTakip.Business.Guvenlik;
 using EkipmanTakip.Entities.Concrete;
@@ -72,22 +71,7 @@ public class ArizaFormu : KayitFormu
 
     private void AlanlariHazirla()
     {
-        // Ekipman seçimi: açılan pencerede kod, ad ve lokasyonda arama yapılabilir.
-        cmbEkipman.Properties.DisplayMember = nameof(Ekipman.KodVeAd);
-        cmbEkipman.Properties.ValueMember = nameof(Ekipman.Id);
-        cmbEkipman.Properties.NullText = "Ekipman seçiniz";
-        cmbEkipman.Properties.PopupFormSize = new Size(620, 360);
-        var gorunum = (GridView)cmbEkipman.Properties.PopupView;
-        gorunum.OptionsView.ShowIndicator = false;
-        gorunum.Columns.AddVisible(nameof(Ekipman.Kod), "Kod").Width = 80;
-        gorunum.Columns.AddVisible(nameof(Ekipman.Ad), "Ekipman Adı").Width = 170;
-        gorunum.Columns.AddVisible("Lokasyon.TamAd", "Lokasyon").Width = 260;
-        gorunum.Columns.AddVisible(nameof(Ekipman.Durum), "Durum").Width = 90;
-        gorunum.CustomColumnDisplayText += (_, e) =>
-        {
-            if (e.Value is Enum deger)
-                e.DisplayText = deger.GorunenAd();
-        };
+        EkipmanSecici.Hazirla(cmbEkipman);
 
         txtBaslik.Properties.MaxLength = 150;
         txtBaslik.Properties.NullValuePrompt = "Ör. Hidrolik yağ kaçağı";

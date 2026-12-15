@@ -17,9 +17,14 @@ public class BakimKaydiServisi : ServisBase<BakimKaydi>
     {
     }
 
-    public async Task<List<BakimKaydi>> DetayliListeleAsync(int? ekipmanId = null)
+    /// <summary>Bakım kayıtlarını ekipman, teknisyen ve plan bilgisiyle getirir (en yeni üstte).</summary>
+    public async Task<List<BakimKaydi>> DetayliListeleAsync(int? ekipmanId = null, BakimTuru? tur = null, int? teknisyenId = null)
     {
-        var liste = await Repo.ListeleAsync(b => ekipmanId == null || b.EkipmanId == ekipmanId, false,
+        var liste = await Repo.ListeleAsync(
+            b => (ekipmanId == null || b.EkipmanId == ekipmanId) &&
+                 (tur == null || b.BakimTuru == tur) &&
+                 (teknisyenId == null || b.TeknisyenId == teknisyenId),
+            false,
                                             b => b.Ekipman, b => b.Teknisyen, b => b.BakimPlani);
         return liste.OrderByDescending(b => b.BakimTarihi).ToList();
     }
