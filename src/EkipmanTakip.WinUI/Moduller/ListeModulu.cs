@@ -100,8 +100,14 @@ public partial class ListeModulu : ModulKontrolu
     /// <summary>Verileri yeniden yükler; mümkünse önceki (veya verilen) kayıt seçili kalır.</summary>
     protected async Task VerileriYenileAsync(int? secilecekId = null)
     {
+        if (IsDisposed)
+            return;
         secilecekId ??= SeciliKayit?.Id;
         var liste = await VerileriGetirAsync();
+
+        // Veriler gelene kadar başka ekrana geçildiyse bu ekran kapatılmıştır; tabloya dokunulmaz.
+        if (IsDisposed)
+            return;
 
         bool ilkYukleme = !_sutunlarHazir;
         if (ilkYukleme)

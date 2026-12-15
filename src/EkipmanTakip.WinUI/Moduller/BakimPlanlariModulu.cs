@@ -32,6 +32,8 @@ public class BakimPlanlariModulu : ListeModulu
     private readonly SchedulerDataStorage _takvimVerisi = new();
     private readonly SchedulerControl takvim = new() { Name = "takvim", Dock = DockStyle.Fill, Visible = false };
     private readonly Dictionary<Appointment, (BakimPlani Plan, bool Ilk)> _randevular = new();
+    private List<BakimPlani> _planlar = new();
+    private bool _takvimGuncel;
 
     private readonly BarCheckItem btnTakvim;
 
@@ -74,9 +76,13 @@ public class BakimPlanlariModulu : ListeModulu
         DateTime? sinir = cmbDonem.EditValue is int gun
             ? (gun == 0 ? DateTime.Today.AddDays(-1) : DateTime.Today.AddDays(gun))
             : null;
-        var planlar = await _servis.DetayliListeleAsync(sonrakiEnGec: sinir);
-        TakvimiDoldur(planlar);
-        return planlar;
+        _planlar = await _servis.DetayliListeleAsync(sonrakiEnGec: sinir);
+
+        // Takvim sadece açıkken doldurulur; liste görünümünde ekran böylece daha hızlı açılır.
+        _takvimGuncel = false;
+        if (takvim.Visible)
+            TakvimiDoldur();
+        return _planlar;
     }
 
     protected override void SutunlariOlustur()
@@ -188,15 +194,18 @@ public class BakimPlanlariModulu : ListeModulu
     }
 
     /// <summary>Her planın sonraki bakımı ve periyoda göre sonraki 6 ay içindeki tekrarları takvime yazılır.</summary>
-    private void TakvimiDoldur(List<BakimPlani> planlar)
+    private void TakvimiDoldur()
     {
+        if (_takvimGuncel)
+            return;
+        _takvimGuncel = true;
         var sinir = DateTime.Today.AddMonths(TakvimAySayisi);
         takvim.BeginUpdate();
         try
         {
             _takvimVerisi.Appointments.Clear();
             _randevular.Clear();
-            foreach (var plan in planlar)
+            foreach (var plan in _planlar)
             {
                 bool ilk = true;
                 for (var tarih = plan.SonrakiBakimTarihi.Date; tarih <= sinir; tarih = tarih.AddDays(plan.PeriyotGun))
@@ -222,6 +231,8 @@ public class BakimPlanlariModulu : ListeModulu
     private void GorunumuDegistir()
     {
         bool takvimde = btnTakvim.Checked;
+        if (takvimde)
+            TakvimiDoldur();
         takvim.Visible = takvimde;
         gridControl.Visible = !takvimde;
         aramaKutusu.Visible = !takvimde;

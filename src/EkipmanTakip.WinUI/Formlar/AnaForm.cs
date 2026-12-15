@@ -27,6 +27,10 @@ public partial class AnaForm : FluentDesignForm
     {
         InitializeComponent();
 
+        // Modüller alanı tamamen doldurur; kaydırma çubuğuna gerek yok. Hızlı ekran değişiminde
+        // içerik yana kaymasın diye kaydırma kapatılır.
+        anaKonteyner.AutoScroll = false;
+
         _moduller = new()
         {
             [elmGostergePaneli] = (() => new GostergePaneliModulu(), Yetki.GostergePaneli),
@@ -87,7 +91,9 @@ public partial class AnaForm : FluentDesignForm
         }
         catch (Exception ex)
         {
-            HataYoneticisi.Goster(ex, this);
+            // Yükleme bitmeden başka ekrana geçildiyse eski ekranın hatası gösterilmez.
+            if (yeniModul == _aktifModul && !yeniModul.IsDisposed)
+                HataYoneticisi.Goster(ex, this);
         }
         finally
         {

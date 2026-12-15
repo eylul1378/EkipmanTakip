@@ -23,6 +23,9 @@ public partial class GostergePaneliModulu : ModulKontrolu
     public override async Task YukleAsync()
     {
         var ozet = await _servis.OzetGetirAsync();
+        // Veriler gelene kadar başka ekrana geçildiyse bu ekran kapatılmıştır; bir şey yapılmaz.
+        if (IsDisposed)
+            return;
 
         lblBaslik.Text = $"Gösterge Paneli  ·  {DateTime.Today.ToString("d MMMM yyyy, dddd", Tr)}";
 
