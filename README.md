@@ -17,6 +17,10 @@ olasılığını tahmin eden bir Windows masaüstü otomasyon sistemidir.
 | ![Doğrulama uyarısı](docs/ekran-goruntuleri/05-dogrulama-uyarisi.png) | ![Lokasyonlar](docs/ekran-goruntuleri/06-lokasyonlar.png) |
 | **Arıza kayıtları** | **Kapanmış arıza detayı** |
 | ![Arıza kayıtları](docs/ekran-goruntuleri/07-ariza-kayitlari.png) | ![Arıza detayı](docs/ekran-goruntuleri/08-ariza-detayi.png) |
+| **Bakım planları** | **Bakım takvimi** |
+| ![Bakım planları](docs/ekran-goruntuleri/09-bakim-planlari.png) | ![Bakım takvimi](docs/ekran-goruntuleri/10-bakim-takvimi.png) |
+| **Plandan bakım kaydı** | **Bakım kayıtları** |
+| ![Bakım yapıldı](docs/ekran-goruntuleri/11-bakim-yapildi.png) | ![Bakım kayıtları](docs/ekran-goruntuleri/12-bakim-kayitlari.png) |
 
 ## Teknolojiler
 
@@ -57,8 +61,14 @@ dotnet tool install -g dotnet-ef
 dotnet ef database update --project src/EkipmanTakip.DataAccess
 ```
 
-Uygulama ilk açıldığında veritabanı boşsa örnek veriler (8 kategori, 31 ekipman, son 2 yılın
-arıza ve bakım geçmişi) otomatik yüklenir.
+Uygulama ilk açıldığında veritabanı boşsa örnek veriler (9 kategori, 154 ekipman, 10 lokasyon,
+339 bakım planı ve son 2 yılın yaklaşık 1700 arıza ve 1900 bakım kaydı) otomatik yüklenir.
+
+Örnek verileri baştan yüklemek için (elle girilen tüm kayıtlar silinir):
+
+```powershell
+dotnet run --project src/EkipmanTakip.WinUI -- --ornek-veriyi-yenile
+```
 
 ### Demo kullanıcıları
 
