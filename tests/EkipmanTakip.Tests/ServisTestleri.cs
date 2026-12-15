@@ -18,11 +18,11 @@ public class ServisTestleri
     public void OrnekVeriler_Yuklendi()
     {
         Assert.Equal(OrnekVeriOlusturucu.DemoKullanicilar.Length, _db.KullaniciSayisi);
-        Assert.Equal(8, _db.KategoriSayisi);
-        Assert.Equal(31, _db.EkipmanSayisi);
-        Assert.True(_db.ArizaSayisi > 100, $"Arıza sayısı: {_db.ArizaSayisi}");
-        Assert.True(_db.BakimSayisi > 100, $"Bakım sayısı: {_db.BakimSayisi}");
-        Assert.Equal(4, _db.AcikArizaSayisi);
+        Assert.Equal(9, _db.KategoriSayisi);
+        Assert.True(_db.EkipmanSayisi >= 150, $"Ekipman sayısı: {_db.EkipmanSayisi}");
+        Assert.True(_db.ArizaSayisi > 1000, $"Arıza sayısı: {_db.ArizaSayisi}");
+        Assert.True(_db.BakimSayisi > 1000, $"Bakım sayısı: {_db.BakimSayisi}");
+        Assert.Equal(OrnekVeriOlusturucu.AcikArizaSayisi, _db.AcikArizaSayisi);
     }
 
     [Fact]
@@ -74,6 +74,18 @@ public class ServisTestleri
         // Açık arızası olmayan ekipman silinebilir (pasife alınır).
         await ekipmanServisi.SilAsync(ekipman.Id);
         Assert.DoesNotContain(await ekipmanServisi.TumunuGetirAsync(), e => e.Id == ekipman.Id);
+    }
+
+    [Fact]
+    public async Task BakimFiltreleri_TarihVeTureGoreGetirir()
+    {
+        var planlar = await new BakimPlaniServisi(_db.ContextOlustur).DetayliListeleAsync(sonrakiEnGec: DateTime.Today.AddDays(-1));
+        var kalibrasyonlar = await new BakimKaydiServisi(_db.ContextOlustur).DetayliListeleAsync(tur: BakimTuru.Kalibrasyon);
+
+        Assert.All(planlar, p => Assert.True(p.GeciktiMi));
+        Assert.NotEmpty(kalibrasyonlar);
+        Assert.All(kalibrasyonlar, b => Assert.Equal(BakimTuru.Kalibrasyon, b.BakimTuru));
+        Assert.All(kalibrasyonlar, b => Assert.NotNull(b.Teknisyen));
     }
 
     [Fact]

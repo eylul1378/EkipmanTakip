@@ -22,4 +22,27 @@ public static class VeritabaniBaslatici
 
         await new OrnekVeriOlusturucu(contextOlustur).OlusturAsync();
     }
+
+    /// <summary>
+    /// Tüm tabloları boşaltıp örnek verileri baştan oluşturur (sunum öncesi temiz başlangıç için).
+    /// Program "--ornek-veriyi-yenile" ile başlatılınca çağrılır. Elle girilen tüm kayıtlar silinir.
+    /// </summary>
+    public static async Task OrnekVeriyiYenileAsync(Func<EkipmanTakipContext>? contextOlustur = null)
+    {
+        contextOlustur ??= () => new EkipmanTakipContext();
+
+        await using (var context = contextOlustur())
+        {
+            await context.Database.MigrateAsync();
+            var tablolar = context.Model.GetEntityTypes()
+                .Select(t => t.GetTableName())
+                .Where(ad => ad != null)
+                .Distinct()
+                .Select(ad => $"\"{ad}\"");
+            // TRUNCATE ... RESTART IDENTITY: tablolar boşalır ve Id'ler 1'den başlar.
+            await context.Database.ExecuteSqlRawAsync($"TRUNCATE TABLE {string.Join(", ", tablolar)} RESTART IDENTITY CASCADE");
+        }
+
+        await new OrnekVeriOlusturucu(contextOlustur).OlusturAsync();
+    }
 }

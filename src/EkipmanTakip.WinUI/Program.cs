@@ -41,7 +41,11 @@ internal static class Program
         SplashScreenManager.ShowDefaultWaitForm("Lütfen bekleyin", "Veritabanı hazırlanıyor...");
         try
         {
-            Task.Run(() => VeritabaniBaslatici.BaslatAsync()).GetAwaiter().GetResult();
+            // "--ornek-veriyi-yenile" ile başlatılırsa veritabanı boşaltılıp örnek veriler baştan yüklenir.
+            if (Environment.GetCommandLineArgs().Contains("--ornek-veriyi-yenile"))
+                Task.Run(() => VeritabaniBaslatici.OrnekVeriyiYenileAsync()).GetAwaiter().GetResult();
+            else
+                Task.Run(() => VeritabaniBaslatici.BaslatAsync()).GetAwaiter().GetResult();
             return true;
         }
         catch (Exception ex)

@@ -13,6 +13,26 @@ namespace EkipmanTakip.Business.VeriTohumlama;
 public class OrnekVeriOlusturucu
 {
     private const int SimulasyonGunu = 730;
+
+    /// <summary>Periyodik bakımda değişebilecek parçalar (kategori kod ön ekine göre).</summary>
+    private static readonly Dictionary<string, string[]> Parcalar = new()
+    {
+        ["CNC"] = new[] { "Kesici takım seti", "Soğutma sıvısı filtresi", "Kızak sileceği", "Eksen kayışı" },
+        ["KMP"] = new[] { "Yağ filtresi", "Hava filtresi", "Separatör filtresi", "V kayışı" },
+        ["FRK"] = new[] { "Fren balatası", "Hidrolik filtre", "Zincir", "Akü suyu ve kutup başı" },
+        ["KNV"] = new[] { "Rulman", "Bant tamir parçası", "Sensör", "Tahrik zinciri" },
+        ["PRS"] = new[] { "Hidrolik filtre", "Conta seti", "Hidrolik hortum" },
+        ["JEN"] = new[] { "Yağ filtresi", "Yakıt filtresi", "Antifriz", "Akü" },
+        ["HVC"] = new[] { "Hava filtresi", "Fan kayışı", "Drenaj hortumu" },
+        ["KYN"] = new[] { "Torç memesi", "Kontak meme", "Tel sürme makarası" },
+        ["ROB"] = new[] { "Redüktör yağı", "Kablo paketi kelepçesi", "Tutucu contası" },
+    };
+
+    /// <summary>Sunumda canlı görünsün diye son arızalardan kaç tanesi açık bırakılır.</summary>
+    public const int AcikArizaSayisi = 8;
+
+    /// <summary>Tüm kategorilerin arıza sıklığını birlikte ayarlar (yapay zeka için yeterli arıza geçmişi).</summary>
+    private const double ArizaCarpani = 1.8;
     private readonly Func<EkipmanTakipContext> _contextOlustur;
     private readonly Random _rnd = new(2026);
 
@@ -39,46 +59,51 @@ public class OrnekVeriOlusturucu
 
     private static readonly KategoriSablonu[] Sablonlar =
     {
-        new("CNC Tezgahı", "Bilgisayar kontrollü talaşlı imalat tezgahları", "CNC", 90, 0.0045, KritiklikSeviyesi.Yuksek, 5,
+        new("CNC Tezgahı", "Bilgisayar kontrollü talaşlı imalat tezgahları", "CNC", 90, 0.0045, KritiklikSeviyesi.Yuksek, 20,
             new[] { "Mazak", "DMG Mori", "Haas" }, new[] { "CNC Torna Tezgahı", "CNC Dik İşleme Merkezi", "CNC Freze" },
             new[] { "İş mili aşırı ısınıyor", "Eksen servo alarmı", "Takım değiştirici sıkıştı", "Soğutma sıvısı pompası çalışmıyor", "Konumlandırma hatası" },
             new[] { "İş mili rulmanı değiştirildi", "Servo sürücü resetlendi ve kablo bağlantısı yenilendi", "Takım magazini ayarlandı", "Pompa motoru değiştirildi", "Eksen kalibrasyonu yapıldı" },
             new[] { "Yağlama sistemi kontrolü, kızak temizliği, eksen boşluk ölçümü", "Soğutma sıvısı değişimi ve filtre temizliği" }),
-        new("Kompresör", "Basınçlı hava kompresörleri", "KMP", 60, 0.0040, KritiklikSeviyesi.Yuksek, 4,
+        new("Kompresör", "Basınçlı hava kompresörleri", "KMP", 60, 0.0040, KritiklikSeviyesi.Yuksek, 16,
             new[] { "Atlas Copco", "Kaeser", "Ingersoll Rand" }, new[] { "Vidalı Kompresör", "Pistonlu Kompresör" },
             new[] { "Basınç düşük", "Aşırı ısınma alarmı", "Yağ kaçağı", "Emniyet ventili atıyor" },
             new[] { "Hava filtresi ve separatör değiştirildi", "Fan motoru onarıldı", "Conta değiştirildi", "Basınç şalteri ayarlandı" },
             new[] { "Yağ ve yağ filtresi değişimi", "Hava filtresi değişimi, kayış gerginlik kontrolü" }),
-        new("Forklift", "Depo ve sevkiyat forkliftleri", "FRK", 30, 0.0050, KritiklikSeviyesi.Orta, 5,
+        new("Forklift", "Depo ve sevkiyat forkliftleri", "FRK", 30, 0.0050, KritiklikSeviyesi.Orta, 24,
             new[] { "Toyota", "Linde", "Jungheinrich" }, new[] { "Akülü Forklift", "Dizel Forklift" },
             new[] { "Akü şarj tutmuyor", "Hidrolik kaldırma zayıf", "Fren tutmuyor", "Direksiyon sertleşti" },
             new[] { "Akü hücreleri yenilendi", "Hidrolik yağ ve conta değiştirildi", "Fren balatası değiştirildi", "Direksiyon pompası onarıldı" },
             new[] { "Akü bakımı, lastik ve fren kontrolü", "Hidrolik yağ seviyesi ve zincir yağlama" }),
-        new("Konveyör Bandı", "Üretim hattı taşıma bantları", "KNV", 45, 0.0035, KritiklikSeviyesi.Orta, 4,
+        new("Konveyör Bandı", "Üretim hattı taşıma bantları", "KNV", 45, 0.0035, KritiklikSeviyesi.Orta, 22,
             new[] { "Interroll", "Dorner" }, new[] { "Bantlı Konveyör", "Rulolu Konveyör" },
             new[] { "Bant kayıyor", "Tahrik motoru durdu", "Rulman sesi var", "Sensör ürünü algılamıyor" },
             new[] { "Bant gerginliği ayarlandı", "Motor sargısı yenilendi", "Rulmanlar değiştirildi", "Sensör değiştirildi" },
             new[] { "Bant gerginlik ve hizalama kontrolü", "Rulman yağlama, sensör temizliği" }),
-        new("Hidrolik Pres", "Şekillendirme ve kesme presleri", "PRS", 60, 0.0040, KritiklikSeviyesi.CokYuksek, 3,
+        new("Hidrolik Pres", "Şekillendirme ve kesme presleri", "PRS", 60, 0.0040, KritiklikSeviyesi.CokYuksek, 12,
             new[] { "Ermaksan", "Schuler" }, new[] { "Hidrolik Pres", "Abkant Pres" },
             new[] { "Hidrolik basınç dalgalanıyor", "Silindir yağ kaçırıyor", "Emniyet perdesi arızası" },
             new[] { "Basınç valfi değiştirildi", "Silindir keçeleri yenilendi", "Emniyet perdesi alıcısı değiştirildi" },
             new[] { "Hidrolik yağ analizi ve filtre değişimi", "Emniyet sistemleri testi" }),
-        new("Jeneratör", "Yedek güç kaynakları", "JEN", 180, 0.0015, KritiklikSeviyesi.CokYuksek, 2,
+        new("Jeneratör", "Yedek güç kaynakları", "JEN", 180, 0.0015, KritiklikSeviyesi.CokYuksek, 8,
             new[] { "Aksa", "Cummins" }, new[] { "Dizel Jeneratör" },
             new[] { "Otomatik devreye girmedi", "Akü zayıf", "Yakıt filtresi tıkalı" },
             new[] { "Transfer panosu kontaktörü değiştirildi", "Akü değiştirildi", "Yakıt filtresi değiştirildi" },
             new[] { "Yük testi, yağ ve antifriz kontrolü", "Akü ve yakıt sistemi kontrolü" }),
-        new("İklimlendirme", "Klima ve havalandırma sistemleri", "HVC", 90, 0.0025, KritiklikSeviyesi.Dusuk, 4,
+        new("İklimlendirme", "Klima ve havalandırma sistemleri", "HVC", 90, 0.0025, KritiklikSeviyesi.Dusuk, 20,
             new[] { "Daikin", "Carrier", "Mitsubishi" }, new[] { "Salon Tipi Klima", "Klima Santrali" },
             new[] { "Soğutma yapmıyor", "Su damlatıyor", "Fan gürültülü" },
             new[] { "Gaz şarjı yapıldı", "Drenaj hattı açıldı", "Fan rulmanı değiştirildi" },
             new[] { "Filtre temizliği, gaz basıncı kontrolü", "Serpantin ve drenaj temizliği" }),
-        new("Kaynak Makinesi", "Gazaltı ve elektrik ark kaynak makineleri", "KYN", 120, 0.0030, KritiklikSeviyesi.Orta, 4,
+        new("Kaynak Makinesi", "Gazaltı ve elektrik ark kaynak makineleri", "KYN", 120, 0.0030, KritiklikSeviyesi.Orta, 20,
             new[] { "Magmaweld", "Lincoln Electric", "Miller" }, new[] { "Gazaltı Kaynak Makinesi", "Robot Kaynak İstasyonu" },
             new[] { "Tel sürme ünitesi takılıyor", "Ark kararsız", "Torç aşırı ısınıyor" },
             new[] { "Tel sürme makaraları değiştirildi", "Topraklama kablosu yenilendi", "Torç soğutma hattı temizlendi" },
             new[] { "Torç ve kablo kontrolü, tel sürme temizliği", "Gaz hattı kaçak testi" }),
+        new("Endüstriyel Robot", "Kaynak, montaj ve paletleme robotları", "ROB", 90, 0.0035, KritiklikSeviyesi.Yuksek, 12,
+            new[] { "ABB", "KUKA", "Fanuc" }, new[] { "Kaynak Robotu", "Montaj Robotu", "Paletleme Robotu" },
+            new[] { "Eksen enkoder hatası", "Tutucu basınç kaybı", "Haberleşme hatası", "Redüktörden ses geliyor" },
+            new[] { "Enkoder kablosu değiştirildi", "Tutucu silindiri ve hortumu yenilendi", "Ağ modülü değiştirildi", "Redüktör yağı değiştirildi, dişliler kontrol edildi" },
+            new[] { "Redüktör yağ kontrolü, kablo paketi kontrolü", "Sıfır noktası kalibrasyonu ve yedekleme" }),
     };
 
     private static readonly (string Ad, string Bina, string Kat)[] LokasyonListesi =
@@ -89,6 +114,10 @@ public class OrnekVeriOlusturucu
         ("Depo", "Lojistik Binası", "Zemin Kat"),
         ("Enerji Odası", "Ana Bina", "Bodrum Kat"),
         ("Ofisler", "İdari Bina", "1. Kat"),
+        ("Üretim Hattı C", "Ana Bina", "Zemin Kat"),
+        ("Montaj Hattı", "Montaj Binası", "Zemin Kat"),
+        ("Boyahane", "Montaj Binası", "Zemin Kat"),
+        ("Sevkiyat Alanı", "Lojistik Binası", "Zemin Kat"),
     };
 
     public async Task OlusturAsync()
@@ -155,6 +184,20 @@ public class OrnekVeriOlusturucu
                 planlar.Add(plan);
 
                 Simule(ekipman, plan, s, simBaslangic, bugun, teknisyenler, bildirenler, arizalar, bakimlar);
+
+                // Ölçüm hassasiyeti önemli olan ekipmanlara 6 ayda bir kalibrasyon planı.
+                if (s.KodOnEki is "CNC" or "PRS" or "ROB" or "KYN" or "KMP" or "KNV")
+                    EkPlanEkle(ekipman, "Kalibrasyon", BakimTuru.Kalibrasyon, 180,
+                               "Ölçüm ve ayar değerlerinin kontrolü, sapmaların düzeltilmesi",
+                               "Kalibrasyon yapıldı, ölçüm değerleri tolerans içinde",
+                               simBaslangic, bugun, teknisyenler, planlar, bakimlar);
+
+                // Kritik ekipmanlara ek olarak yıllık genel kontrol planı.
+                if (ekipman.Kritiklik >= KritiklikSeviyesi.Yuksek)
+                    EkPlanEkle(ekipman, "Yıllık genel kontrol", BakimTuru.GenelKontrol, 365,
+                               "Genel durum tespiti, emniyet kontrolleri, ölçüm ve raporlama",
+                               "Genel durum tespiti ve emniyet kontrolleri yapıldı, ölçümler raporlandı",
+                               simBaslangic, bugun, teknisyenler, planlar, bakimlar);
             }
         }
 
@@ -201,6 +244,7 @@ public class OrnekVeriOlusturucu
                     BakimTuru = BakimTuru.Onleyici,
                     BakimTarihi = gun.AddHours(_rnd.Next(8, 17)),
                     YapilanIslemler = Sec(s.BakimIslemleri),
+                    DegisenParcalar = _rnd.NextDouble() < 0.45 ? Sec(Parcalar[s.KodOnEki]) : null,
                     SureSaat = Math.Round(1 + _rnd.NextDouble() * 4, 1),
                     Maliyet = Math.Round((decimal)(500 + _rnd.Next(0, 4000)), 0),
                     OlusturmaTarihi = gun,
@@ -214,7 +258,7 @@ public class OrnekVeriOlusturucu
                 continue;
 
             double yas = (gun - e.AlimTarihi).TotalDays / 365.25;
-            double olasilik = s.GunlukArizaOrani
+            double olasilik = s.GunlukArizaOrani * ArizaCarpani
                               * (1 + yas / 6)
                               * (1 + Math.Max(0, gecikme) / 30.0)
                               * (1.5 - disiplin)
@@ -230,6 +274,44 @@ public class OrnekVeriOlusturucu
 
         plan.SonBakimTarihi = sonBakim;
         plan.SonrakiBakimTarihi = sonrakiBakim;
+    }
+
+    /// <summary>
+    /// Ana periyodik bakımın yanında ek bir plan (kalibrasyon, yıllık kontrol) oluşturur ve geçmişini üretir.
+    /// Bu bakımlar genelde zamanında, en fazla birkaç hafta gecikmeyle yapılır.
+    /// </summary>
+    private void EkPlanEkle(Ekipman e, string ad, BakimTuru tur, int periyotGun, string talimatlar, string yapilan,
+                            DateTime simBaslangic, DateTime bugun, List<Kullanici> teknisyenler,
+                            List<BakimPlani> planlar, List<BakimKaydi> bakimlar)
+    {
+        var plan = new BakimPlani { Ekipman = e, Ad = ad, BakimTuru = tur, PeriyotGun = periyotGun, Talimatlar = talimatlar };
+        planlar.Add(plan);
+
+        var baslangic = e.AlimTarihi > simBaslangic ? e.AlimTarihi : simBaslangic;
+        var sonraki = baslangic.AddDays(_rnd.Next(30, periyotGun));
+        DateTime? son = null;
+        while (true)
+        {
+            var yapilis = sonraki.AddDays(_rnd.Next(0, 21));
+            if (yapilis >= bugun)
+                break;
+            bakimlar.Add(new BakimKaydi
+            {
+                Ekipman = e,
+                BakimPlani = plan,
+                Teknisyen = Sec(teknisyenler),
+                BakimTuru = tur,
+                BakimTarihi = yapilis.AddHours(_rnd.Next(8, 17)),
+                YapilanIslemler = yapilan,
+                SureSaat = Math.Round(1.5 + _rnd.NextDouble() * 4, 1),
+                Maliyet = Math.Round((decimal)(1000 + _rnd.Next(0, 5000)), 0),
+                OlusturmaTarihi = yapilis,
+            });
+            son = yapilis;
+            sonraki = yapilis.AddDays(periyotGun);
+        }
+        plan.SonBakimTarihi = son;
+        plan.SonrakiBakimTarihi = sonraki;
     }
 
     private ArizaKaydi ArizaOlustur(Ekipman e, KategoriSablonu s, DateTime gun,
@@ -267,7 +349,7 @@ public class OrnekVeriOlusturucu
             .OrderByDescending(a => a.ArizaTarihi)
             .GroupBy(a => a.Ekipman)
             .Select(g => g.First())
-            .Take(4)
+            .Take(AcikArizaSayisi)
             .ToList();
 
         for (int i = 0; i < sonArizalar.Count; i++)
@@ -285,8 +367,9 @@ public class OrnekVeriOlusturucu
         var calisanlar = ekipmanlar.Where(e => e.Durum == EkipmanDurumu.Calisiyor).ToList();
         if (calisanlar.Count > 2)
         {
-            calisanlar[0].Durum = EkipmanDurumu.Bakimda;
-            var enEski = calisanlar.Skip(1).OrderBy(e => e.AlimTarihi).First();
+            foreach (var e in calisanlar.Where((_, i) => i % 40 == 0))
+                e.Durum = EkipmanDurumu.Bakimda;
+            var enEski = calisanlar.Where(e => e.Durum == EkipmanDurumu.Calisiyor).OrderBy(e => e.AlimTarihi).First();
             enEski.Durum = EkipmanDurumu.HizmetDisi;
             enEski.Notlar = "Yenileme yatırımı bekleniyor.";
         }
@@ -295,14 +378,23 @@ public class OrnekVeriOlusturucu
     private KritiklikSeviyesi KritiklikBelirle(KritiklikSeviyesi tipik)
         => (KritiklikSeviyesi)Math.Clamp((int)tipik + _rnd.Next(-1, 2), 1, 5);
 
-    private Lokasyon LokasyonSec(KategoriSablonu s, List<Lokasyon> lokasyonlar) => s.KodOnEki switch
+    /// <summary>Ekipmanı türüne uygun bir yere koyar (ör. forklift depoda, pres pres bölümünde).</summary>
+    private Lokasyon LokasyonSec(KategoriSablonu s, List<Lokasyon> lokasyonlar)
     {
-        "FRK" => lokasyonlar[3],
-        "PRS" => lokasyonlar[2],
-        "JEN" or "KMP" => _rnd.NextDouble() < 0.7 ? lokasyonlar[4] : lokasyonlar[_rnd.Next(2)],
-        "HVC" => _rnd.NextDouble() < 0.5 ? lokasyonlar[5] : lokasyonlar[_rnd.Next(4)],
-        _ => lokasyonlar[_rnd.Next(2)],
-    };
+        // Lokasyon sırası LokasyonListesi ile aynıdır: 0 Hat A, 1 Hat B, 2 Pres, 3 Depo, 4 Enerji,
+        // 5 Ofisler, 6 Hat C, 7 Montaj, 8 Boyahane, 9 Sevkiyat.
+        int[] uygunlar = s.KodOnEki switch
+        {
+            "FRK" => new[] { 3, 3, 9 },
+            "PRS" => new[] { 2 },
+            "JEN" or "KMP" => new[] { 4, 4, 4, 0, 1, 6 },
+            "HVC" => new[] { 5, 5, 0, 1, 3, 6, 7, 8 },
+            "ROB" => new[] { 7, 7, 6, 8 },
+            "KNV" => new[] { 0, 1, 6, 7, 9 },
+            _ => new[] { 0, 1, 6, 7 },
+        };
+        return lokasyonlar[Sec(uygunlar)];
+    }
 
     private T Sec<T>(IReadOnlyList<T> liste) => liste[_rnd.Next(liste.Count)];
 
