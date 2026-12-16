@@ -31,6 +31,7 @@ internal static class Ikonlar
     public const string Iptal = "svgimages/outlook inspired/cancel.svg";
     public const string Liste = "svgimages/icon builder/actions_list.svg";
     public const string Takvim = "svgimages/icon builder/actions_calendar.svg";
+    public const string Hesapla = "svgimages/spreadsheet/calculatesheet.svg";
 
     /// <summary>İkonu bulamazsa null döner (ikon eksikliği programı durdurmasın).</summary>
     public static SvgImage? Getir(string yol)

@@ -51,7 +51,8 @@ public partial class ListeModulu : ModulKontrolu
         gridView.AppearancePrint.Row.Font = new Font("Segoe UI", 8F);
         gridView.AppearancePrint.Row.TextOptions.WordWrap = WordWrap.Wrap;
 
-        gridView.FocusedRowChanged += (_, _) => SecimDegisti();
+        // Satır numarası aynı kalsa da (ör. arama sonrası 0. satırda başka kayıt) seçili kayıt değişirse tetiklenir.
+        gridView.FocusedRowObjectChanged += (_, _) => SecimDegisti();
     }
 
     // ---- Alt sınıfların ezdiği (override) metotlar ----

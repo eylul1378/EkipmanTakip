@@ -54,7 +54,7 @@ public abstract class RiskHesaplayiciBase : IRiskHesaplayici
         if (g.OrtalamaDurusSaat >= 16)
             oneriler.Add($"Arıza başına ortalama {g.OrtalamaDurusSaat:0} saat duruş: yedek parça stoku gözden geçirilmeli.");
         if (g.BakimUyumOrani < 0.5)
-            oneriler.Add($"Bakımların sadece %{g.BakimUyumOrani * 100:0}'i zamanında: bakım planına uyum artırılmalı.");
+            oneriler.Add($"Zamanında yapılan bakım oranı %{g.BakimUyumOrani * 100:0}: bakım planına uyum artırılmalı.");
         if (g.YasYil >= 10)
             oneriler.Add($"Ekipman {g.YasYil:0} yaşında: yenileme değerlendirilmeli.");
         if (oneriler.Count == 0)
