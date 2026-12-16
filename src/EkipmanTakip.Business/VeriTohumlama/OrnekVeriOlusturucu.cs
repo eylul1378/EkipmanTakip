@@ -1,4 +1,5 @@
 ﻿using EkipmanTakip.Business.Guvenlik;
+using EkipmanTakip.Business.Risk;
 using EkipmanTakip.DataAccess.Context;
 using EkipmanTakip.Entities.Concrete;
 using EkipmanTakip.Entities.Enums;
@@ -202,6 +203,7 @@ public class OrnekVeriOlusturucu
         }
 
         DemoIcinDurumlariAyarla(ekipmanlar, arizalar, teknisyenler);
+        var riskler = RiskGecmisiOlustur(ekipmanlar, arizalar, bakimlar, planlar, bugun);
 
         await using var context = _contextOlustur();
         context.Kullanicilar.AddRange(kullanicilar);
@@ -211,7 +213,33 @@ public class OrnekVeriOlusturucu
         context.BakimPlanlari.AddRange(planlar);
         context.ArizaKayitlari.AddRange(arizalar);
         context.BakimKayitlari.AddRange(bakimlar);
+        context.RiskDegerlendirmeleri.AddRange(riskler);
         await context.SaveChangesAsync();
+    }
+
+    /// <summary>
+    /// Son 12 ayın her ayı ve bugün için standart FMEA ile risk değerlendirmesi üretir.
+    /// Böylece risk ekranında her ekipmanın riskinin zamanla nasıl değiştiği grafikle görülebilir.
+    /// </summary>
+    private static List<RiskDegerlendirmesi> RiskGecmisiOlustur(List<Ekipman> ekipmanlar, List<ArizaKaydi> arizalar,
+        List<BakimKaydi> bakimlar, List<BakimPlani> planlar, DateTime bugun)
+    {
+        var arizaGruplari = arizalar.ToLookup(a => a.Ekipman);
+        var bakimGruplari = bakimlar.ToLookup(b => b.Ekipman);
+        var planGruplari = planlar.ToLookup(p => p.Ekipman);
+        var veriler = ekipmanlar.Select(e => new EkipmanVerisi(
+            e, arizaGruplari[e].ToList(), bakimGruplari[e].ToList(), planGruplari[e].ToList())).ToList();
+
+        var yontem = new FmeaRiskHesaplayici();
+        var riskler = new List<RiskDegerlendirmesi>();
+        for (int ay = 12; ay >= 0; ay--)
+        {
+            // Geçmiş aylar ayın ilk günü sabah, bugünkü değerlendirme sabah 08:00 olarak kaydedilir.
+            var tarih = ay == 0 ? bugun.AddHours(8) : new DateTime(bugun.Year, bugun.Month, 1).AddMonths(-ay).AddHours(8);
+            foreach (var (ekipman, girdi) in RiskGirdisiOlusturucu.Olustur(veriler.Where(v => v.Ekipman.AlimTarihi <= tarih), tarih))
+                riskler.Add(RiskGirdisiOlusturucu.KayitOlustur(ekipman, yontem.Hesapla(girdi), yontem, tarih));
+        }
+        return riskler;
     }
 
     /// <summary>Bir ekipmanın son 2 yılını gün gün simüle eder.</summary>
