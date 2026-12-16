@@ -126,6 +126,19 @@ public class RiskServisiTestleri
     }
 
     [Fact]
+    public async Task GostergePaneli_GrafikVerileriTutarli()
+    {
+        var ozet = await new GostergePaneliServisi(_db.ContextOlustur).OzetGetirAsync();
+
+        // 12 ay, kategoriler toplamı aylık toplamla aynı, risk dağılımı her ekipmanı bir kez sayar.
+        Assert.Equal(12, ozet.AylikArizalar.Count);
+        Assert.True(ozet.AylikArizalar.Sum(n => n.Deger) > 0);
+        Assert.Equal(ozet.AylikArizalar.Sum(n => n.Deger), ozet.KategoriArizalari.Sum(n => n.Deger));
+        Assert.Equal(4, ozet.RiskDagilimi.Count);
+        Assert.Equal(_db.EkipmanSayisi, ozet.RiskDagilimi.Sum(n => n.Deger));
+    }
+
+    [Fact]
     public async Task HesaplaVeKaydet_YeniDegerlendirmeEnSonOlur()
     {
         var servis = new RiskServisi(_db.ContextOlustur);

@@ -1,21 +1,91 @@
 using System.Globalization;
 using DevExpress.LookAndFeel;
+using DevExpress.Utils;
+using DevExpress.Utils.Layout;
+using DevExpress.XtraCharts;
+using DevExpress.XtraEditors;
 using DevExpress.XtraGrid.Views.Grid;
 using EkipmanTakip.Business.Concrete;
 using EkipmanTakip.Business.Dto;
 using EkipmanTakip.Entities.Enums;
+using EkipmanTakip.WinUI.Altyapi;
 
 namespace EkipmanTakip.WinUI.Moduller;
 
-/// <summary>Girişten sonra açılan özet ekran: sayı kartları, yaklaşan bakımlar ve açık arızalar.</summary>
+/// <summary>Girişten sonra açılan özet ekran: sayı kartları, grafikler, yaklaşan bakımlar ve açık arızalar.</summary>
 public partial class GostergePaneliModulu : ModulKontrolu
 {
     private static readonly CultureInfo Tr = CultureInfo.GetCultureInfo("tr-TR");
     private readonly GostergePaneliServisi _servis = new();
 
+    private readonly ChartControl grafikAylik = new() { Name = "grafikAylikAriza", Dock = DockStyle.Fill };
+    private readonly ChartControl grafikKategori = new() { Name = "grafikKategoriAriza", Dock = DockStyle.Fill };
+    private readonly ChartControl grafikRisk = new() { Name = "grafikRiskDagilimi", Dock = DockStyle.Fill };
+
     public GostergePaneliModulu()
     {
         InitializeComponent();
+        GrafikleriEkle();
+    }
+
+    /// <summary>Kartların altına üç grafiklik bir satır eklenir (tabloların üstünde).</summary>
+    private void GrafikleriEkle()
+    {
+        var panel = new TablePanel { Dock = DockStyle.Top, Height = 270, Padding = new Padding(0, 4, 0, 8) };
+        panel.Columns.Add(new TablePanelColumn(TablePanelEntityStyle.Relative, 1.25f));
+        panel.Columns.Add(new TablePanelColumn(TablePanelEntityStyle.Relative, 1.25f));
+        panel.Columns.Add(new TablePanelColumn(TablePanelEntityStyle.Relative, 0.9f));
+        panel.Rows.Add(new TablePanelRow(TablePanelEntityStyle.Relative, 1f));
+
+        GrafikKutusu(panel, 0, "Aylık Arıza Sayısı (son 12 ay)", grafikAylik);
+        GrafikKutusu(panel, 1, "Kategoriye Göre Arızalar (son 12 ay)", grafikKategori);
+        GrafikKutusu(panel, 2, "Risk Seviyesi Dağılımı", grafikRisk);
+
+        // Aylık trend: işaretli çizgi.
+        var aylik = new Series("Arıza", ViewType.Spline) { ArgumentScaleType = ScaleType.Qualitative, LabelsVisibility = DefaultBoolean.True };
+        aylik.ArgumentDataMember = nameof(GrafikNoktasi.Etiket);
+        aylik.ValueDataMembers.AddRange(nameof(GrafikNoktasi.Deger));
+        ((SplineSeriesView)aylik.View).MarkerVisibility = DefaultBoolean.True;
+        ((SplineSeriesView)aylik.View).LineStyle.Thickness = 3;
+        grafikAylik.Series.Add(aylik);
+        grafikAylik.Legend.Visibility = DefaultBoolean.False;
+
+        // Kategoriler: yatay çubuk, en çok arızalı üstte.
+        var kategori = new Series("Arıza", ViewType.Bar) { ArgumentScaleType = ScaleType.Qualitative, LabelsVisibility = DefaultBoolean.True };
+        kategori.ArgumentDataMember = nameof(GrafikNoktasi.Etiket);
+        kategori.ValueDataMembers.AddRange(nameof(GrafikNoktasi.Deger));
+        ((BarSeriesView)kategori.View).ColorEach = false;
+        grafikKategori.Series.Add(kategori);
+        grafikKategori.Legend.Visibility = DefaultBoolean.False;
+        var diyagram = (XYDiagram)grafikKategori.Diagram;
+        diyagram.Rotated = true;
+        diyagram.AxisX.Reverse = true;
+        diyagram.AxisX.Label.Font = new Font("Segoe UI", 8f);
+        diyagram.AxisX.Label.ResolveOverlappingOptions.AllowHide = false;
+
+        // Risk dağılımı: halka grafik, ortada toplam ekipman.
+        var risk = new Series("Risk", ViewType.Doughnut) { LabelsVisibility = DefaultBoolean.True };
+        var halka = (DoughnutSeriesView)risk.View;
+        halka.HoleRadiusPercent = 60;
+        halka.TotalLabel.Visible = true;
+        halka.TotalLabel.TextPattern = "{TV}\nekipman";
+        halka.TotalLabel.Font = new Font("Segoe UI Semibold", 10f);
+        risk.Label.TextPattern = "{V}";
+        risk.LegendTextPattern = "{A}: {V}";
+        grafikRisk.Series.Add(risk);
+        grafikRisk.Legend.AlignmentHorizontal = LegendAlignmentHorizontal.RightOutside;
+        grafikRisk.Legend.AlignmentVertical = LegendAlignmentVertical.Center;
+
+        Controls.Add(panel);
+        Controls.SetChildIndex(panel, 1); // kartların altına, tabloların üstüne yerleşsin
+    }
+
+    private static void GrafikKutusu(TablePanel panel, int sutun, string baslik, ChartControl grafik)
+    {
+        var kutu = new GroupControl { Text = baslik, Dock = DockStyle.Fill, Margin = new Padding(sutun == 0 ? 0 : 6, 0, sutun == 2 ? 0 : 6, 0) };
+        kutu.Controls.Add(grafik);
+        panel.Controls.Add(kutu);
+        panel.SetCell(kutu, 0, sutun);
     }
 
     public override string Baslik => "Gösterge Paneli";
@@ -41,6 +111,13 @@ public partial class GostergePaneliModulu : ModulKontrolu
         kartBuAyAriza.Aciklama = DateTime.Today.ToString("MMMM yyyy", Tr);
         kartBuAyMaliyet.Deger = ozet.BuAyMaliyet.ToString("C0", Tr);
         kartBuAyMaliyet.Aciklama = "Arıza + bakım giderleri";
+
+        grafikAylik.DataSource = ozet.AylikArizalar;
+        grafikKategori.DataSource = ozet.KategoriArizalari;
+        var riskSerisi = grafikRisk.Series[0];
+        riskSerisi.Points.Clear();
+        foreach (var n in ozet.RiskDagilimi.Where(n => n.Deger > 0))
+            riskSerisi.Points.Add(new SeriesPoint(n.Etiket, n.Deger) { Color = RiskRenkleri.Renk(n.Seviye!.Value) });
 
         gridBakimlar.DataSource = ozet.YaklasanBakimlar;
         gridArizalar.DataSource = ozet.AcikArizalar;

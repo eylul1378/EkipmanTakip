@@ -15,6 +15,25 @@ public class GostergeOzeti
     public decimal BuAyMaliyet { get; init; }
     public List<YaklasanBakimSatiri> YaklasanBakimlar { get; init; } = new();
     public List<AcikArizaSatiri> AcikArizalar { get; init; } = new();
+
+    /// <summary>Son 12 ayın her ayındaki arıza sayısı (eskiden yeniye).</summary>
+    public List<GrafikNoktasi> AylikArizalar { get; init; } = new();
+
+    /// <summary>Son 12 ayda kategorilere göre arıza sayısı (çoktan aza).</summary>
+    public List<GrafikNoktasi> KategoriArizalari { get; init; } = new();
+
+    /// <summary>Ekipmanların son risk değerlendirmesine göre seviye dağılımı.</summary>
+    public List<GrafikNoktasi> RiskDagilimi { get; init; } = new();
+}
+
+/// <summary>Grafikteki bir nokta / dilim: etiket ve değer.</summary>
+public class GrafikNoktasi
+{
+    public string Etiket { get; init; } = string.Empty;
+    public int Deger { get; init; }
+
+    /// <summary>Risk dağılımında dilimin rengini seçmek için seviye (diğer grafiklerde boş).</summary>
+    public RiskSeviyesi? Seviye { get; init; }
 }
 
 /// <summary>Gösterge panelindeki bakım tablosunun bir satırı.</summary>

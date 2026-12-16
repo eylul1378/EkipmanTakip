@@ -54,6 +54,50 @@ public class GostergePaneliServisi
             })
             .ToListAsync();
 
+        // Son 12 ay (bu ay dahil) aylık arıza sayıları.
+        var yilBasi = ayBasi.AddMonths(-11);
+        var arizaTarihleri = await c.ArizaKayitlari.AsNoTracking()
+            .Where(a => a.AktifMi && a.ArizaTarihi >= yilBasi)
+            .Select(a => new { a.ArizaTarihi, Kategori = a.Ekipman.Kategori.Ad })
+            .ToListAsync();
+        var tr = System.Globalization.CultureInfo.GetCultureInfo("tr-TR");
+        var aylik = Enumerable.Range(0, 12)
+            .Select(i => yilBasi.AddMonths(i))
+            .Select(ay => new GrafikNoktasi
+            {
+                Etiket = ay.ToString("MMM yy", tr),
+                Deger = arizaTarihleri.Count(a => a.ArizaTarihi.Year == ay.Year && a.ArizaTarihi.Month == ay.Month),
+            })
+            .ToList();
+        var kategoriler = arizaTarihleri
+            .GroupBy(a => a.Kategori)
+            .Select(g => new GrafikNoktasi { Etiket = g.Key, Deger = g.Count() })
+            .OrderByDescending(n => n.Deger)
+            .ToList();
+
+        // Her ekipmanın en son risk değerlendirmesine göre seviye dağılımı.
+        var sonSeviyeler = await c.RiskDegerlendirmeleri.AsNoTracking()
+            .Where(r => r.AktifMi && r.Ekipman.AktifMi &&
+                        r.DegerlendirmeTarihi == c.RiskDegerlendirmeleri
+                            .Where(x => x.EkipmanId == r.EkipmanId && x.AktifMi)
+                            .Max(x => x.DegerlendirmeTarihi))
+            .Select(r => r.RiskSeviyesi)
+            .ToListAsync();
+        var riskDagilimi = Enum.GetValues<RiskSeviyesi>()
+            .Select(s => new GrafikNoktasi
+            {
+                Etiket = s switch
+                {
+                    RiskSeviyesi.Dusuk => "Düşük",
+                    RiskSeviyesi.Orta => "Orta",
+                    RiskSeviyesi.Yuksek => "Yüksek",
+                    _ => "Kritik",
+                },
+                Deger = sonSeviyeler.Count(x => x == s),
+                Seviye = s,
+            })
+            .ToList();
+
         return new GostergeOzeti
         {
             ToplamEkipman = await c.Ekipmanlar.CountAsync(e => e.AktifMi),
@@ -64,6 +108,9 @@ public class GostergePaneliServisi
             BuAyMaliyet = arizaMaliyeti + bakimMaliyeti,
             YaklasanBakimlar = bakimlar,
             AcikArizalar = arizalar,
+            AylikArizalar = aylik,
+            KategoriArizalari = kategoriler,
+            RiskDagilimi = riskDagilimi,
         };
     }
 }
