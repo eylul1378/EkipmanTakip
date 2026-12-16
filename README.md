@@ -21,6 +21,29 @@ olasılığını tahmin eden bir Windows masaüstü otomasyon sistemidir.
 | ![Bakım planları](docs/ekran-goruntuleri/09-bakim-planlari.png) | ![Bakım takvimi](docs/ekran-goruntuleri/10-bakim-takvimi.png) |
 | **Plandan bakım kaydı** | **Bakım kayıtları** |
 | ![Bakım yapıldı](docs/ekran-goruntuleri/11-bakim-yapildi.png) | ![Bakım kayıtları](docs/ekran-goruntuleri/12-bakim-kayitlari.png) |
+| **Gösterge paneli grafikleri** | **Risk değerlendirme** |
+| ![Gösterge grafikleri](docs/ekran-goruntuleri/13-gosterge-grafikler.png) | ![Risk değerlendirme](docs/ekran-goruntuleri/14-risk-degerlendirme.png) |
+
+## Risk Değerlendirme
+
+Her ekipman için FMEA mantığıyla üç puan (1-5) hesaplanır ve çarpılarak **risk puanı (RPN, 1-125)** bulunur:
+
+| Puan | Neyi ölçer |
+|------|------------|
+| Olasılık | Son 12 / son 3 aydaki arıza sayısı, geciken bakım, ekipman yaşı |
+| Şiddet | Ekipmanın kritiklik seviyesi ve arızalarda ortalama duruş süresi |
+| Tespit | Bakımların zamanında yapılma oranı ve bakım gecikmesi |
+
+RPN'e göre seviye: **Düşük** (< 25), **Orta** (25-59), **Yüksek** (60-99), **Kritik** (≥ 100).
+
+İki hesaplama yöntemi vardır ve ekrandan seçilir (Strategy deseni, `IRiskHesaplayici`):
+
+- **Standart FMEA** — sabit eşiklerle puanlar.
+- **Geçmiş veriye dayalı** — ekipmanın arıza sıklığını kendi kategorisinin ortalamasıyla kıyaslar.
+
+"Riskleri Hesapla" sonuçları tarihleriyle kaydeder; böylece her ekipmanın risk geçmişi grafikte izlenir.
+Ekranda 5×5 risk matrisi (olasılık × şiddet) bulunur, bir kutuya tıklanınca liste o kutudaki ekipmanlara süzülür.
+Her sonuçla birlikte bakım önerileri de üretilir.
 
 ## Teknolojiler
 
