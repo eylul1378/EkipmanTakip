@@ -241,11 +241,15 @@ public class RiskDegerlendirmeModulu : ListeModulu
         int istek = ++_gecmisIstegi;
         try
         {
-            var gecmis = await _servis.GecmisAsync(secili.EkipmanId);
+            // İki yöntemin puanları farklı ölçekte olduğundan sadece seçili kaydın yöntemiyle
+            // yapılan hesaplamalar çizilir; yoksa yöntem değişince çizgi yapay olarak zıplar.
+            var gecmis = (await _servis.GecmisAsync(secili.EkipmanId))
+                .Where(r => r.HesaplamaYontemi == secili.HesaplamaYontemi)
+                .ToList();
             if (IsDisposed || istek != _gecmisIstegi)
                 return;
             grafikGecmis.DataSource = gecmis;
-            grpGecmis.Text = $"Risk Geçmişi · {secili.Ekipman.KodVeAd}";
+            grpGecmis.Text = $"Risk Geçmişi · {secili.Ekipman.Kod} · {secili.HesaplamaYontemi}";
         }
         catch (Exception ex)
         {
