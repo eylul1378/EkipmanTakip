@@ -23,6 +23,8 @@ olasılığını tahmin eden bir Windows masaüstü otomasyon sistemidir.
 | ![Bakım yapıldı](docs/ekran-goruntuleri/11-bakim-yapildi.png) | ![Bakım kayıtları](docs/ekran-goruntuleri/12-bakim-kayitlari.png) |
 | **Gösterge paneli grafikleri** | **Risk değerlendirme** |
 | ![Gösterge grafikleri](docs/ekran-goruntuleri/13-gosterge-grafikler.png) | ![Risk değerlendirme](docs/ekran-goruntuleri/14-risk-degerlendirme.png) |
+| **Yapay zeka arıza tahmini** | **Asistan paneli** |
+| ![Yapay zeka tahmini](docs/ekran-goruntuleri/15-yapay-zeka-tahmini.png) | ![Asistan](docs/ekran-goruntuleri/16-asistan.png) |
 
 ## Risk Değerlendirme
 
@@ -45,13 +47,44 @@ RPN'e göre seviye: **Düşük** (< 25), **Orta** (25-59), **Yüksek** (60-99), 
 Ekranda 5×5 risk matrisi (olasılık × şiddet) bulunur, bir kutuya tıklanınca liste o kutudaki ekipmanlara süzülür.
 Her sonuçla birlikte bakım önerileri de üretilir.
 
+## Yapay Zeka
+
+### Arıza tahmini (ML.NET)
+
+"Yapay Zeka Tahmini" ekranı her ekipmanın **önümüzdeki 30 gün içinde arıza yapma olasılığını** gösterir.
+
+- **Model:** ML.NET FastTree (karar ağaçları) ikili sınıflandırıcı.
+- **Eğitim verisi:** Geçmiş bir yıl boyunca her 2 haftada bir, her ekipmanın o günkü durumu
+  (son 12 / 3 ay arıza sayısı, yaş, bakım gecikmesi, bakıma uyum oranı, kritiklik, ortalama duruş süresi,
+  kategorinin arıza ortalaması vb. 10 özellik) ve sonraki 30 günde arıza yapıp yapmadığı.
+- **Ölçüm:** Model son 4 ayı hiç görmeden eğitilir, başarısı o 4 ayda ölçülür. Ekranda AUC, doğruluk,
+  ve "en riskli bulduğu çeyrekte gerçek arıza oranı" gösterilir. Örnek veride AUC ≈ 0,74; en riskli
+  çeyrekte arıza oranı genel orana göre yaklaşık 1,8 kat yüksektir.
+- Modelin en çok dikkate aldığı bilgiler (permutation feature importance) grafikte gösterilir.
+- Model dosyaya kaydedilir; veriler değişince ya da "Modeli Yeniden Eğit" düğmesiyle yeniden eğitilir.
+  Tahminler risk değerlendirmesi kayıtlarına da yazılır.
+
+### Soru-cevap asistanı (yerel dil modeli)
+
+Üst çubuktaki **Asistan** düğmesi her ekranda sağda bir sohbet paneli açar. Sorular bilgisayarda çalışan
+[Ollama](https://ollama.com) ve `gemma3:4b` modeline gider; **internet gerekmez**.
+
+- Program soruya göre veritabanından güncel bilgileri (açık arızalar, geciken bakımlar, en riskli ekipmanlar,
+  yapay zeka tahminleri, soruda kodu geçen ekipmanın ayrıntıları) hazırlar; model sadece bunlara dayanarak cevaplar.
+- Kullanıcı yalnızca yetkili olduğu bilgileri görür (ör. operatöre risk bilgisi verilmez).
+- "Bu ekranda neler yapabilirim?" gibi kullanım soruları da cevaplanır.
+
+Kurulum: Ollama'yı kurup bir kez `ollama pull gemma3:4b` çalıştırmak yeterlidir. Ollama kapalıysa
+program onu kendisi başlatır ve açılışta modeli belleğe yükler.
+
 ## Teknolojiler
 
 - C# / .NET 10 — Windows Forms
 - DevExpress WinForms 26.1 (arayüz)
 - PostgreSQL 17 (veritabanı)
 - Entity Framework Core (ORM)
-- ML.NET (yapay zeka)
+- ML.NET (arıza tahmini)
+- Ollama + gemma3:4b (yerel dil modeli, soru-cevap asistanı)
 
 ## Proje Yapısı
 
@@ -71,6 +104,7 @@ Ayrıntılı tasarım için: [docs/TASARIM.md](docs/TASARIM.md)
 - Visual Studio 2022 / 2026 (.NET 10 SDK)
 - DevExpress WinForms 26.1
 - PostgreSQL 17
+- Ollama ve `gemma3:4b` modeli (sadece asistan için; olmadan da program çalışır)
 
 ### Veritabanı ayarı
 
@@ -85,7 +119,7 @@ dotnet ef database update --project src/EkipmanTakip.DataAccess
 ```
 
 Uygulama ilk açıldığında veritabanı boşsa örnek veriler (9 kategori, 154 ekipman, 10 lokasyon,
-339 bakım planı ve son 2 yılın yaklaşık 1700 arıza ve 1900 bakım kaydı) otomatik yüklenir.
+339 bakım planı ve son 2 yılın yaklaşık 2000 arıza ve 1900 bakım kaydı) otomatik yüklenir.
 
 Örnek verileri baştan yüklemek için (elle girilen tüm kayıtlar silinir):
 
