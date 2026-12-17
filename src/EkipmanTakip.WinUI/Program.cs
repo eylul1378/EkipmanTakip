@@ -16,8 +16,16 @@ internal static class Program
         ApplicationConfiguration.Initialize();
         TemaYoneticisi.Baslat();
 
-        if (!VeritabaniniHazirla())
-            return;
+        // Örnek veri yenilenecekse beklenir; normal açılışta veritabanı giriş ekranı açıkken arka planda hazırlanır.
+        if (Environment.GetCommandLineArgs().Contains("--ornek-veriyi-yenile"))
+        {
+            if (!OrnekVeriyiYenile())
+                return;
+        }
+        else
+        {
+            VeritabaniHazirligi.Baslat();
+        }
 
         // Kullanıcı "Çıkış Yap" dedikçe giriş ekranına geri dönülür; pencere kapatılırsa program biter.
         while (true)
@@ -36,16 +44,13 @@ internal static class Program
     }
 
     /// <summary>Migration'ları uygular ve veritabanı boşsa örnek verileri yükler.</summary>
-    private static bool VeritabaniniHazirla()
+    /// <summary>"--ornek-veriyi-yenile" ile başlatılınca veritabanı boşaltılıp örnek veriler baştan yüklenir.</summary>
+    private static bool OrnekVeriyiYenile()
     {
-        SplashScreenManager.ShowDefaultWaitForm("Lütfen bekleyin", "Veritabanı hazırlanıyor...");
+        SplashScreenManager.ShowDefaultWaitForm("Lütfen bekleyin", "Örnek veriler yükleniyor...");
         try
         {
-            // "--ornek-veriyi-yenile" ile başlatılırsa veritabanı boşaltılıp örnek veriler baştan yüklenir.
-            if (Environment.GetCommandLineArgs().Contains("--ornek-veriyi-yenile"))
-                Task.Run(() => VeritabaniBaslatici.OrnekVeriyiYenileAsync()).GetAwaiter().GetResult();
-            else
-                Task.Run(() => VeritabaniBaslatici.BaslatAsync()).GetAwaiter().GetResult();
+            Task.Run(() => VeritabaniBaslatici.OrnekVeriyiYenileAsync()).GetAwaiter().GetResult();
             return true;
         }
         catch (Exception ex)

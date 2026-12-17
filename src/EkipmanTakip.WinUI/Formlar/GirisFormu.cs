@@ -57,6 +57,12 @@ public partial class GirisFormu : XtraForm
         MesgulModu(true);
         try
         {
+            // Açılışta başlayan veritabanı hazırlığı henüz bitmediyse beklenir (genelde çoktan bitmiştir).
+            if (!VeritabaniHazirligi.HazirMi)
+                btnGiris.Text = "Veritabanı hazırlanıyor...";
+            await VeritabaniHazirligi.BekleAsync();
+            btnGiris.Text = "Giriş yapılıyor...";
+
             var kullanici = await _kullaniciServisi.GirisYapAsync(txtKullaniciAdi.Text, txtSifre.Text);
             if (kullanici == null)
             {
