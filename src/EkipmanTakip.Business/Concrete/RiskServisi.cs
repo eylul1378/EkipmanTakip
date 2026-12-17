@@ -24,16 +24,7 @@ public class RiskServisi
     public async Task<int> HesaplaVeKaydetAsync(IRiskHesaplayici yontem)
     {
         await using var c = _contextOlustur();
-        var ekipmanlar = await c.Ekipmanlar.AsNoTracking().Where(e => e.AktifMi).ToListAsync();
-        var arizalar = await c.ArizaKayitlari.AsNoTracking().Where(a => a.AktifMi).ToListAsync();
-        var bakimlar = await c.BakimKayitlari.AsNoTracking().Where(b => b.AktifMi).ToListAsync();
-        var planlar = await c.BakimPlanlari.AsNoTracking().Where(p => p.AktifMi).ToListAsync();
-
-        var arizaGruplari = arizalar.ToLookup(a => a.EkipmanId);
-        var bakimGruplari = bakimlar.ToLookup(b => b.EkipmanId);
-        var planGruplari = planlar.ToLookup(p => p.EkipmanId);
-        var veriler = ekipmanlar.Select(e => new EkipmanVerisi(
-            e, arizaGruplari[e.Id].ToList(), bakimGruplari[e.Id].ToList(), planGruplari[e.Id].ToList()));
+        var veriler = await EkipmanVerileriniYukleAsync(c);
 
         var simdi = DateTime.Now;
         var kayitlar = RiskGirdisiOlusturucu.Olustur(veriler, simdi)
@@ -58,6 +49,22 @@ public class RiskServisi
             .Include(r => r.Ekipman).ThenInclude(e => e.Lokasyon)
             .OrderByDescending(r => r.RiskPuani).ThenBy(r => r.Ekipman.Kod)
             .ToListAsync();
+    }
+
+    /// <summary>Aktif ekipmanları arıza, bakım ve plan kayıtlarıyla birlikte yükler (risk ve yapay zeka ortak kullanır).</summary>
+    internal static async Task<List<EkipmanVerisi>> EkipmanVerileriniYukleAsync(EkipmanTakipContext c)
+    {
+        var ekipmanlar = await c.Ekipmanlar.AsNoTracking().Where(e => e.AktifMi)
+            .Include(e => e.Kategori).ToListAsync();
+        var arizalar = await c.ArizaKayitlari.AsNoTracking().Where(a => a.AktifMi).ToListAsync();
+        var bakimlar = await c.BakimKayitlari.AsNoTracking().Where(b => b.AktifMi).ToListAsync();
+        var planlar = await c.BakimPlanlari.AsNoTracking().Where(p => p.AktifMi).ToListAsync();
+
+        var arizaGruplari = arizalar.ToLookup(a => a.EkipmanId);
+        var bakimGruplari = bakimlar.ToLookup(b => b.EkipmanId);
+        var planGruplari = planlar.ToLookup(p => p.EkipmanId);
+        return ekipmanlar.Select(e => new EkipmanVerisi(
+            e, arizaGruplari[e.Id].ToList(), bakimGruplari[e.Id].ToList(), planGruplari[e.Id].ToList())).ToList();
     }
 
     /// <summary>Bir ekipmanın tüm risk değerlendirmeleri (eskiden yeniye), grafik için.</summary>
