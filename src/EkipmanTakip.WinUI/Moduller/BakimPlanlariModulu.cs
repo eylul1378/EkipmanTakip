@@ -29,8 +29,9 @@ public class BakimPlanlariModulu : ListeModulu
     private readonly BakimPlaniServisi _servis = new();
     private readonly ImageComboBoxEdit cmbDonem = new() { Name = "cmbDonemFiltre" };
 
-    private readonly SchedulerDataStorage _takvimVerisi = new();
-    private readonly SchedulerControl takvim = new() { Name = "takvim", Dock = DockStyle.Fill, Visible = false };
+    // Takvim ağır bir kontrol: sadece "Takvim" görünümü ilk kez seçilince oluşturulur.
+    private SchedulerDataStorage _takvimVerisi = null!;
+    private SchedulerControl? takvim;
     private readonly Dictionary<Appointment, (BakimPlani Plan, bool Ilk)> _randevular = new();
     private List<BakimPlani> _planlar = new();
     private bool _takvimGuncel;
@@ -54,8 +55,6 @@ public class BakimPlanlariModulu : ListeModulu
 
         var grpBakim = GrupEkle("Bakım");
         DugmeEkle(grpBakim, "Bakım Yapıldı", Ikonlar.Cozuldu, BakimYapildiAsync);
-
-        TakvimiHazirla();
     }
 
     public override string Baslik => "Bakım Planları";
@@ -64,7 +63,7 @@ public class BakimPlanlariModulu : ListeModulu
 
     /// <summary>Takvim görünümündeyken seçili kayıt, takvimde seçili bakımın planıdır.</summary>
     protected override BaseEntity? SeciliKayit
-        => takvim.Visible
+        => takvim is { Visible: true }
             ? (takvim.SelectedAppointments.Count > 0 &&
                _randevular.TryGetValue(takvim.SelectedAppointments[0], out var r) ? r.Plan : null)
             : base.SeciliKayit;
@@ -80,7 +79,7 @@ public class BakimPlanlariModulu : ListeModulu
 
         // Takvim sadece açıkken doldurulur; liste görünümünde ekran böylece daha hızlı açılır.
         _takvimGuncel = false;
-        if (takvim.Visible)
+        if (takvim is { Visible: true })
             TakvimiDoldur();
         return _planlar;
     }
@@ -156,6 +155,8 @@ public class BakimPlanlariModulu : ListeModulu
 
     private void TakvimiHazirla()
     {
+        _takvimVerisi = new SchedulerDataStorage();
+        takvim = new SchedulerControl { Name = "takvim", Dock = DockStyle.Fill, Visible = false };
         takvim.DataStorage = _takvimVerisi;
         takvim.ActiveViewType = SchedulerViewType.Month;
         takvim.Start = DateTime.Today;
@@ -196,7 +197,7 @@ public class BakimPlanlariModulu : ListeModulu
     /// <summary>Her planın sonraki bakımı ve periyoda göre sonraki 6 ay içindeki tekrarları takvime yazılır.</summary>
     private void TakvimiDoldur()
     {
-        if (_takvimGuncel)
+        if (_takvimGuncel || takvim == null)
             return;
         _takvimGuncel = true;
         var sinir = DateTime.Today.AddMonths(TakvimAySayisi);
@@ -232,8 +233,13 @@ public class BakimPlanlariModulu : ListeModulu
     {
         bool takvimde = btnTakvim.Checked;
         if (takvimde)
+        {
+            if (takvim == null)
+                TakvimiHazirla();
             TakvimiDoldur();
-        takvim.Visible = takvimde;
+        }
+        if (takvim != null)
+            takvim.Visible = takvimde;
         gridControl.Visible = !takvimde;
         aramaKutusu.Visible = !takvimde;
     }
