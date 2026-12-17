@@ -122,6 +122,8 @@ public class RiskDegerlendirmeModulu : ListeModulu
         puan.MinWidth = 120;
 
         SutunEkle(nameof(RiskDegerlendirmesi.RiskSeviyesi), "Seviye").MinWidth = 80;
+        // Yapay zekanın 30 günlük arıza olasılığı (Yapay Zeka Tahmini ekranıyla aynı değer).
+        SayiSutunuEkle(nameof(RiskDegerlendirmesi.YapayZekaTahmini), "YZ Tahmini", "P0").MinWidth = 105;
         var tarih = TarihSutunuEkle(nameof(RiskDegerlendirmesi.DegerlendirmeTarihi), "Hesaplama");
         tarih.DisplayFormat.FormatString = "dd.MM.yyyy HH:mm";
         tarih.MinWidth = 135;
@@ -161,6 +163,8 @@ public class RiskDegerlendirmeModulu : ListeModulu
         {
             Cursor = Cursors.WaitCursor;
             int sayi = await _servis.HesaplaVeKaydetAsync(yontem);
+            // Yeni kayıtlara yapay zeka tahmini de yazılır.
+            await new ArizaTahminServisi().TahminleriGetirAsync();
             if (IsDisposed)
                 return;
             matris.SecimiKaldir();
