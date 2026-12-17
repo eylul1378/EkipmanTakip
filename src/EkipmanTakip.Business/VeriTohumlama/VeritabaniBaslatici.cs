@@ -40,7 +40,9 @@ public static class VeritabaniBaslatici
                 .Distinct()
                 .Select(ad => $"\"{ad}\"");
             // TRUNCATE ... RESTART IDENTITY: tablolar boşalır ve Id'ler 1'den başlar.
-            await context.Database.ExecuteSqlRawAsync($"TRUNCATE TABLE {string.Join(", ", tablolar)} RESTART IDENTITY CASCADE");
+            // Tablo adları kullanıcıdan değil, programın kendi veri modelinden gelir; SQL enjeksiyonu riski yoktur.
+            var komut = $"TRUNCATE TABLE {string.Join(", ", tablolar)} RESTART IDENTITY CASCADE";
+            await context.Database.ExecuteSqlRawAsync(komut);
         }
 
         await new OrnekVeriOlusturucu(contextOlustur).OlusturAsync();

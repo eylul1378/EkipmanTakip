@@ -33,7 +33,7 @@ public class OrnekVeriOlusturucu
     public const int AcikArizaSayisi = 8;
 
     /// <summary>Tüm kategorilerin arıza sıklığını birlikte ayarlar (yapay zeka için yeterli arıza geçmişi).</summary>
-    private const double ArizaCarpani = 1.8;
+    private const double ArizaCarpani = 0.7;
     private readonly Func<EkipmanTakipContext> _contextOlustur;
     private readonly Random _rnd = new(2026);
 
@@ -249,12 +249,15 @@ public class OrnekVeriOlusturucu
     {
         // Gizli özellikler: bakım disiplini (0.3 = çok aksatılıyor, 1 = zamanında) ve ekipmanın "yıpranmışlığı".
         double disiplin = 0.3 + _rnd.NextDouble() * 0.7;
-        double yipranma = _rnd.NextDouble() * 0.8;
+        double yipranma = _rnd.NextDouble() * 2.0;
 
         var baslangic = e.AlimTarihi > simBaslangic ? e.AlimTarihi : simBaslangic;
         var sonrakiBakim = baslangic.AddDays(_rnd.Next(1, s.PeriyotGun));
         DateTime? sonBakim = null;
         var arizaBitis = DateTime.MinValue;
+        // Sorunu kökünden çözülmeyen makine kısa süre içinde tekrar arıza yapar (gerçek hayatta sık görülür).
+        double tekrarEgilimi = _rnd.NextDouble() * 4;
+        DateTime? sonAriza = null;
 
         for (var gun = baslangic; gun < bugun; gun = gun.AddDays(1))
         {
@@ -287,16 +290,18 @@ public class OrnekVeriOlusturucu
 
             double yas = (gun - e.AlimTarihi).TotalDays / 365.25;
             double olasilik = s.GunlukArizaOrani * ArizaCarpani
-                              * (1 + yas / 6)
-                              * (1 + Math.Max(0, gecikme) / 30.0)
+                              * (1 + yas / 4)
+                              * (1 + Math.Clamp(gecikme, 0, 60) / 20.0)  // gecikmenin etkisi en fazla 4 kat
                               * (1.5 - disiplin)
-                              * (1 + yipranma);
+                              * (1 + yipranma)
+                              * (sonAriza is { } son ? 1 + tekrarEgilimi * Math.Exp(-(gun - son).TotalDays / 30) : 1);
 
             if (_rnd.NextDouble() < olasilik)
             {
                 var ariza = ArizaOlustur(e, s, gun, teknisyenler, bildirenler);
                 arizalar.Add(ariza);
                 arizaBitis = ariza.CozumTarihi!.Value.Date.AddDays(1);
+                sonAriza = gun;
             }
         }
 
