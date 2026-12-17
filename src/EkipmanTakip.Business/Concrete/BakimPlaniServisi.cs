@@ -17,7 +17,8 @@ public class BakimPlaniServisi : ServisBase<BakimPlani>
     public async Task<List<BakimPlani>> DetayliListeleAsync(int? ekipmanId = null, DateTime? sonrakiEnGec = null)
     {
         var liste = await Repo.ListeleAsync(
-            p => (ekipmanId == null || p.EkipmanId == ekipmanId) &&
+            p => p.Ekipman.AktifMi &&
+                 (ekipmanId == null || p.EkipmanId == ekipmanId) &&
                  (sonrakiEnGec == null || p.SonrakiBakimTarihi <= sonrakiEnGec),
             false, p => p.Ekipman);
         return liste.OrderBy(p => p.SonrakiBakimTarihi).ToList();

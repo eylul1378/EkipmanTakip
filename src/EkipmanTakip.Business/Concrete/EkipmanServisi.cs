@@ -3,6 +3,7 @@ using EkipmanTakip.DataAccess.Concrete;
 using EkipmanTakip.DataAccess.Context;
 using EkipmanTakip.Entities.Concrete;
 using EkipmanTakip.Entities.Enums;
+using Microsoft.EntityFrameworkCore;
 
 namespace EkipmanTakip.Business.Concrete;
 
@@ -37,6 +38,16 @@ public class EkipmanServisi : ServisBase<Ekipman>
                       ?? throw new DogrulamaHatasi("Ekipman bulunamadı.");
         ekipman.Durum = yeniDurum;
         await Repo.GuncelleAsync(ekipman);
+    }
+
+    /// <summary>Ekipman silinince (pasif yapılınca) bakım planları da pasif yapılır; listede ve takvimde kalmasınlar.</summary>
+    public override async Task SilAsync(int id)
+    {
+        await base.SilAsync(id);
+        await using var context = ContextOlustur();
+        await context.BakimPlanlari
+            .Where(p => p.EkipmanId == id && p.AktifMi)
+            .ExecuteUpdateAsync(s => s.SetProperty(p => p.AktifMi, false));
     }
 
     protected override void Duzenle(Ekipman e)

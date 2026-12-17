@@ -146,6 +146,31 @@ public class ServisTestleri
     }
 
     [Fact]
+    public async Task EkipmanSilinince_BakimPlanlariListedenKalkar()
+    {
+        var ekipmanServisi = new EkipmanServisi(_db.ContextOlustur);
+        var planServisi = new BakimPlaniServisi(_db.ContextOlustur);
+        var kategori = (await new KategoriServisi(_db.ContextOlustur).TumunuGetirAsync()).First();
+        var lokasyon = (await new LokasyonServisi(_db.ContextOlustur).TumunuGetirAsync()).First();
+
+        var ekipman = await ekipmanServisi.EkleAsync(new Ekipman
+        {
+            Kod = "TEST-SIL-1", Ad = "Silinecek Ekipman", KategoriId = kategori.Id, LokasyonId = lokasyon.Id,
+            AlimTarihi = DateTime.Today.AddYears(-1),
+        });
+        await planServisi.EkleAsync(new BakimPlani
+        {
+            EkipmanId = ekipman.Id, Ad = "Test planı", PeriyotGun = 30, SonrakiBakimTarihi = DateTime.Today.AddDays(-3),
+        });
+        Assert.Single(await planServisi.DetayliListeleAsync(ekipman.Id));
+
+        await ekipmanServisi.SilAsync(ekipman.Id);
+
+        Assert.Empty(await planServisi.DetayliListeleAsync(ekipman.Id));
+        Assert.DoesNotContain(await planServisi.GecikenBakimlarAsync(), p => p.EkipmanId == ekipman.Id);
+    }
+
+    [Fact]
     public async Task BakimKaydi_PlaninTarihleriniGunceller()
     {
         var planServisi = new BakimPlaniServisi(_db.ContextOlustur);
