@@ -235,7 +235,11 @@ public class OrnekVeriOlusturucu
         for (int ay = 12; ay >= 0; ay--)
         {
             // Geçmiş aylar ayın ilk günü sabah, bugünkü değerlendirme sabah 08:00 olarak kaydedilir.
-            var tarih = ay == 0 ? bugun.AddHours(8) : new DateTime(bugun.Year, bugun.Month, 1).AddMonths(-ay).AddHours(8);
+            // Bugünkü değerlendirme saat 08:00'e yazılır; veri sabah erkenden yüklenirse şu andan
+            // önceye alınır (yoksa "Riskleri Hesapla" ile yapılan yeni hesaplama en son kayıt olmaz).
+            var tarih = ay == 0
+                ? (DateTime.Now < bugun.AddHours(8) ? DateTime.Now.AddMinutes(-1) : bugun.AddHours(8))
+                : new DateTime(bugun.Year, bugun.Month, 1).AddMonths(-ay).AddHours(8);
             foreach (var (ekipman, girdi) in RiskGirdisiOlusturucu.Olustur(veriler.Where(v => v.Ekipman.AlimTarihi <= tarih), tarih))
                 riskler.Add(RiskGirdisiOlusturucu.KayitOlustur(ekipman, yontem.Hesapla(girdi), yontem, tarih));
         }
