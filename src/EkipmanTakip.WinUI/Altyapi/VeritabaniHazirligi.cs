@@ -16,11 +16,17 @@ public static class VeritabaniHazirligi
     public static bool HazirMi => _gorev is { IsCompletedSuccessfully: true };
 
     public static void Baslat()
-        => _gorev ??= Task.Run(async () =>
+    {
+        // Asistanın dil modeli de şimdiden belleğe alınır (ilk soru beklemesin). Hata olursa
+        // asistan paneli açılınca durumu gösterir.
+        _ = Task.Run(() => new AsistanServisi().HazirlaAsync());
+
+        _gorev ??= Task.Run(async () =>
         {
             await VeritabaniBaslatici.BaslatAsync();
             _ = Task.Run(SorgulariIsitAsync);
         });
+    }
 
     /// <summary>
     /// Girişten sonra ilk açılan gösterge panelinin sorguları önceden bir kez çalıştırılır.
@@ -31,6 +37,8 @@ public static class VeritabaniHazirligi
         try
         {
             await new GostergePaneliServisi().OzetGetirAsync();
+            // Yapay zeka modeli de dosyadan yüklenir (ilk seferde eğitilir).
+            await new ArizaTahminServisi().HazirlaAsync();
         }
         catch
         {

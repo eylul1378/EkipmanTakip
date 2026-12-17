@@ -33,6 +33,26 @@ public class OzetKarti : XtraUserControl
         Controls.Add(_serit);
         BorderStyle = BorderStyle.FixedSingle;
         VurguRengi = _vurguRengi;
+        _lblDeger.SizeChanged += (_, _) => DegeriSigdir();
+    }
+
+    /// <summary>
+    /// Değer karta sığmıyorsa (ör. dar ekranda uzun tutar) yazı küçültülür; böylece iki satıra bölünmez.
+    /// </summary>
+    private void DegeriSigdir()
+    {
+        if (_lblDeger.Width <= 0 || string.IsNullOrEmpty(_lblDeger.Text))
+            return;
+        float boyut = 22f;
+        while (boyut > 12f)
+        {
+            using var yazi = new Font("Segoe UI Semibold", boyut);
+            if (TextRenderer.MeasureText(_lblDeger.Text, yazi).Width <= _lblDeger.Width)
+                break;
+            boyut -= 1f;
+        }
+        if (Math.Abs(_lblDeger.Appearance.Font.Size - boyut) > 0.1f)
+            _lblDeger.Appearance.Font = new Font("Segoe UI Semibold", boyut);
     }
 
     [Category("Kart"), DefaultValue("")]
@@ -46,7 +66,11 @@ public class OzetKarti : XtraUserControl
     public string Deger
     {
         get => _lblDeger.Text;
-        set => _lblDeger.Text = value;
+        set
+        {
+            _lblDeger.Text = value;
+            DegeriSigdir();
+        }
     }
 
     [Category("Kart"), DefaultValue("")]

@@ -5,6 +5,7 @@ using DevExpress.XtraEditors;
 using DevExpress.XtraSplashScreen;
 using EkipmanTakip.Business.Guvenlik;
 using EkipmanTakip.WinUI.Altyapi;
+using EkipmanTakip.WinUI.Kontroller;
 using EkipmanTakip.WinUI.Moduller;
 
 namespace EkipmanTakip.WinUI.Formlar;
@@ -19,6 +20,10 @@ public partial class AnaForm : FluentDesignForm
     private readonly Dictionary<AccordionControlElement, (Func<ModulKontrolu> Olustur, Yetki Yetki)> _moduller;
 
     private ModulKontrolu? _aktifModul;
+
+    // Sağdaki asistan paneli; ilk açılışta oluşturulur.
+    private AsistanPaneli? _asistanPaneli;
+    private readonly BarCheckItem btnAsistan = new() { Caption = "Asistan", Name = "btnAsistan" };
 
     /// <summary>Kullanıcı "Çıkış Yap" dediyse true: Program tekrar giriş ekranını açar.</summary>
     public bool OturumKapatildi { get; private set; }
@@ -51,6 +56,32 @@ public partial class AnaForm : FluentDesignForm
 
         var kullanici = Oturum.Ornek.AktifKullanici;
         lblKullanici.Caption = $"{kullanici.AdSoyad}  ({kullanici.Rol.GorunenAd()})";
+
+        // Üst çubukta, kullanıcı adının soluna "Asistan" düğmesi (her ekranda kullanılabilir).
+        btnAsistan.ImageOptions.SvgImage = Ikonlar.Getir(Ikonlar.Asistan);
+        btnAsistan.PaintStyle = BarItemPaintStyle.CaptionGlyph;
+        btnAsistan.CheckedChanged += async (_, _) => await AsistaniGosterAsync(btnAsistan.Checked);
+        baslikCubugu.Items.Add(btnAsistan);
+        baslikCubugu.TitleItemLinks.Insert(0, btnAsistan);
+    }
+
+    private async Task AsistaniGosterAsync(bool goster)
+    {
+        if (_asistanPaneli == null)
+        {
+            if (!goster)
+                return;
+            _asistanPaneli = new AsistanPaneli(() => _aktifModul?.Baslik) { Dock = DockStyle.Right, Name = "asistanPaneli" };
+            _asistanPaneli.KapatIstendi += (_, _) => btnAsistan.Checked = false;
+            Controls.Add(_asistanPaneli);
+            Controls.SetChildIndex(_asistanPaneli, 1); // ekran alanının sağına, menüden sonra yerleşir
+        }
+        _asistanPaneli.Visible = goster;
+        if (goster)
+        {
+            _asistanPaneli.SoruKutusunaOdaklan();
+            await _asistanPaneli.HazirlaAsync();
+        }
     }
 
     private async void AnaForm_Load(object? sender, EventArgs e)
