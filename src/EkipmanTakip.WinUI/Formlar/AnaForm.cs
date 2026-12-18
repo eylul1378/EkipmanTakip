@@ -47,7 +47,7 @@ public partial class AnaForm : FluentDesignForm
             [elmBakimKayitlari] = (() => new BakimKayitlariModulu(), Yetki.BakimYonetimi),
             [elmRisk] = (() => new RiskDegerlendirmeModulu(), Yetki.RiskDegerlendirme),
             [elmYapayZeka] = (() => new YapayZekaModulu(), Yetki.YapayZeka),
-            [elmRaporlar] = (() => new YapimAsamasindaModulu("Raporlar"), Yetki.Raporlar),
+            [elmRaporlar] = (() => new RaporlarModulu(), Yetki.Raporlar),
             [elmKullanicilar] = (() => new YapimAsamasindaModulu("Kullanıcılar"), Yetki.KullaniciYonetimi),
         };
 
