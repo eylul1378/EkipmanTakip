@@ -25,6 +25,8 @@ olasılığını tahmin eden bir Windows masaüstü otomasyon sistemidir.
 | ![Gösterge grafikleri](docs/ekran-goruntuleri/13-gosterge-grafikler.png) | ![Risk değerlendirme](docs/ekran-goruntuleri/14-risk-degerlendirme.png) |
 | **Yapay zeka arıza tahmini** | **Asistan paneli** |
 | ![Yapay zeka tahmini](docs/ekran-goruntuleri/15-yapay-zeka-tahmini.png) | ![Asistan](docs/ekran-goruntuleri/16-asistan.png) |
+| **Raporlar (PDF)** | **Kullanıcı yönetimi** |
+| ![Raporlar](docs/ekran-goruntuleri/17-raporlar.png) | ![Kullanıcılar](docs/ekran-goruntuleri/18-kullanicilar.png) |
 
 ## Risk Değerlendirme
 
@@ -77,10 +79,35 @@ Her sonuçla birlikte bakım önerileri de üretilir.
 Kurulum: Ollama'yı kurup bir kez `ollama pull gemma3:4b` çalıştırmak yeterlidir. Ollama kapalıysa
 program onu kendisi başlatır ve açılışta modeli belleğe yükler.
 
+## Raporlar
+
+**Raporlar** ekranında soldan rapor seçilir, sağda sayfa önizlemesi açılır; rapor **PDF'e aktarılabilir**
+veya yazdırılabilir. Arıza ve bakım raporlarında tarih aralığı (bu ay, son 3 ay, son 12 ay...) seçilir.
+
+| Rapor | İçeriği |
+|-------|---------|
+| Arıza ve Maliyet | Toplam / açık arıza, maliyet, duruş süresi, kategorilere göre grafik, en çok arızalanan 10 ekipman, arıza listesi |
+| Bakım Uyumu | Yapılan bakımlar, plana uyum oranı (7 gün tolerans), teknisyenlere ve bakım türlerine göre özet, geciken planlar |
+| Risk ve Yapay Zeka | Risk seviyesi dağılımı, kritik / yüksek riskli ekipmanlar ve önerileri, yapay zeka tahmini ve modelin başarısı |
+| Ekipman Geçmiş Kartı | Seçilen ekipmanın bilgileri, risk durumu, bakım planları, arıza ve bakım geçmişi |
+
+## Kullanıcılar ve Yetkiler
+
+Yönetici, **Kullanıcılar** ekranında kullanıcı ekler, rol verir (seçilen rolün yetkileri formda görünür),
+şifre sıfırlar ve kullanıcıyı pasifleştirir. Pasif kullanıcı giriş yapamaz ama geçmiş kayıtlarında adı kalır.
+Yönetici kendi hesabını pasifleştiremez, kendi rolünü değiştiremez; sistemde her zaman en az bir yönetici kalır.
+Her kullanıcı üst çubukta adına tıklayıp **Şifremi Değiştir** ile kendi şifresini değiştirebilir.
+
+| Rol | Erişebildiği bölümler |
+|-----|-----------------------|
+| Yönetici | Tüm ekranlar ve işlemler |
+| Teknisyen | Gösterge paneli, ekipmanlar (görüntüleme), arıza bildirme ve müdahale, bakım, risk, yapay zeka, raporlar |
+| Operatör | Gösterge paneli, ekipmanlar (görüntüleme), arıza bildirme |
+
 ## Teknolojiler
 
 - C# / .NET 10 — Windows Forms
-- DevExpress WinForms 26.1 (arayüz)
+- DevExpress WinForms 26.1 (arayüz) ve XtraReports (PDF raporlar)
 - PostgreSQL 17 (veritabanı)
 - Entity Framework Core (ORM)
 - ML.NET (arıza tahmini)
