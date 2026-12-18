@@ -25,6 +25,10 @@ public partial class AnaForm : FluentDesignForm
     private AsistanPaneli? _asistanPaneli;
     private readonly BarCheckItem btnAsistan = new() { Caption = "Asistan", Name = "btnAsistan" };
 
+    // Üst çubuktaki kullanıcı adı: tıklanınca "Şifremi Değiştir" menüsü açılır.
+    private readonly BarSubItem mnuKullanici = new() { Name = "mnuKullanici" };
+    private readonly BarButtonItem btnSifremiDegistir = new() { Caption = "Şifremi Değiştir", Name = "btnSifremiDegistir" };
+
     /// <summary>Kullanıcı "Çıkış Yap" dediyse true: Program tekrar giriş ekranını açar.</summary>
     public bool OturumKapatildi { get; private set; }
 
@@ -48,7 +52,7 @@ public partial class AnaForm : FluentDesignForm
             [elmRisk] = (() => new RiskDegerlendirmeModulu(), Yetki.RiskDegerlendirme),
             [elmYapayZeka] = (() => new YapayZekaModulu(), Yetki.YapayZeka),
             [elmRaporlar] = (() => new RaporlarModulu(), Yetki.Raporlar),
-            [elmKullanicilar] = (() => new YapimAsamasindaModulu("Kullanıcılar"), Yetki.KullaniciYonetimi),
+            [elmKullanicilar] = (() => new KullanicilarModulu(), Yetki.KullaniciYonetimi),
         };
 
         IkonlariAyarla();
@@ -56,6 +60,18 @@ public partial class AnaForm : FluentDesignForm
 
         var kullanici = Oturum.Ornek.AktifKullanici;
         lblKullanici.Caption = $"{kullanici.AdSoyad}  ({kullanici.Rol.GorunenAd()})";
+
+        // Kullanıcı adı yazısının yerine aynı görünümde, tıklanınca menü açan bir öğe konur.
+        mnuKullanici.Caption = lblKullanici.Caption;
+        mnuKullanici.ImageOptions.SvgImage = Ikonlar.Getir(Ikonlar.Kullanici);
+        mnuKullanici.PaintStyle = BarItemPaintStyle.CaptionGlyph;
+        btnSifremiDegistir.ImageOptions.SvgImage = Ikonlar.Getir(Ikonlar.Kilit);
+        btnSifremiDegistir.ItemClick += (_, _) => SifremiDegistir();
+        baslikCubugu.Items.AddRange(new BarItem[] { mnuKullanici, btnSifremiDegistir });
+        mnuKullanici.ItemLinks.Add(btnSifremiDegistir);
+        int sira = baslikCubugu.TitleItemLinks.IndexOf(lblKullanici.Links[0]);
+        baslikCubugu.TitleItemLinks.Insert(sira, mnuKullanici);
+        baslikCubugu.TitleItemLinks.Remove(lblKullanici.Links[0]);
 
         // Üst çubukta, kullanıcı adının soluna "Asistan" düğmesi (her ekranda kullanılabilir).
         btnAsistan.ImageOptions.SvgImage = Ikonlar.Getir(Ikonlar.Asistan);
@@ -158,6 +174,14 @@ public partial class AnaForm : FluentDesignForm
         elmKullanicilar.ImageOptions.SvgImage = Ikonlar.Getir(Ikonlar.Kullanici);
         lblKullanici.ImageOptions.SvgImage = Ikonlar.Getir(Ikonlar.Kullanici);
         btnCikisYap.ImageOptions.SvgImage = Ikonlar.Getir(Ikonlar.Cikis);
+    }
+
+    private void SifremiDegistir()
+    {
+        using var form = new SifreFormu(Oturum.Ornek.AktifKullanici, sifirlama: false);
+        if (form.ShowDialog(this) == DialogResult.OK)
+            XtraMessageBox.Show(this, "Şifreniz değiştirildi. Bir sonraki girişte yeni şifrenizi kullanın.",
+                                "Şifremi Değiştir", MessageBoxButtons.OK, MessageBoxIcon.Information);
     }
 
     private void btnCikisYap_ItemClick(object sender, ItemClickEventArgs e)
