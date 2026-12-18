@@ -176,6 +176,18 @@ public partial class AnaForm : FluentDesignForm
         btnCikisYap.ImageOptions.SvgImage = Ikonlar.Getir(Ikonlar.Cikis);
     }
 
+    /// <summary>
+    /// Giriş penceresi kapanınca Windows odağı başka bir programa verebiliyor ve ana pencere
+    /// simge durumunda / arkada açılabiliyor. Açılışta tam ekran yapılıp öne getirilir.
+    /// </summary>
+    protected override void OnShown(EventArgs e)
+    {
+        base.OnShown(e);
+        if (WindowState == FormWindowState.Minimized)
+            WindowState = FormWindowState.Maximized;
+        Activate();
+    }
+
     private void SifremiDegistir()
     {
         using var form = new SifreFormu(Oturum.Ornek.AktifKullanici, sifirlama: false);
