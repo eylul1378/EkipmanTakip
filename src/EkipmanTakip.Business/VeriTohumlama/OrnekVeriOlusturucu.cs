@@ -126,7 +126,7 @@ public class OrnekVeriOlusturucu
         var bugun = DateTime.Today;
         var simBaslangic = bugun.AddDays(-SimulasyonGunu);
 
-        var kullanicilar = DemoKullanicilar.Select(d => new Kullanici
+        var kullanicilar = DemoKullanicilar.Select((d, i) => new Kullanici
         {
             KullaniciAdi = d.KullaniciAdi,
             SifreHash = SifreHasher.Hashle(d.Sifre),
@@ -134,6 +134,7 @@ public class OrnekVeriOlusturucu
             Ad = d.Ad,
             Soyad = d.Soyad,
             Eposta = $"{d.KullaniciAdi}@ornekfabrika.com",
+            Telefon = $"0555 010 20 {i + 1:00}", // örnek (gerçek olmayan) numara
         }).ToList();
         var teknisyenler = kullanicilar.Where(k => k.Rol == KullaniciRolu.Teknisyen).ToList();
         var bildirenler = kullanicilar.Where(k => k.Rol != KullaniciRolu.Teknisyen).ToList();
