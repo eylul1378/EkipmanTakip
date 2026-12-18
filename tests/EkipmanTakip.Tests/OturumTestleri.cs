@@ -4,6 +4,8 @@ using EkipmanTakip.Entities.Enums;
 
 namespace EkipmanTakip.Tests;
 
+// Oturum tek nesne olduğu için, onu kullanan diğer testlerle aynı anda çalışmasın.
+[Collection("Veritabani")]
 public class OturumTestleri
 {
     [Fact]

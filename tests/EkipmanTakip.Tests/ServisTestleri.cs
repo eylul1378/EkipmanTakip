@@ -1,5 +1,6 @@
 using EkipmanTakip.Business.Concrete;
 using EkipmanTakip.Business.Dogrulama;
+using EkipmanTakip.Business.Guvenlik;
 using EkipmanTakip.Business.VeriTohumlama;
 using EkipmanTakip.Entities.Concrete;
 using EkipmanTakip.Entities.Enums;
@@ -223,5 +224,37 @@ public class ServisTestleri
         {
             KullaniciAdi = "test.kullanici", Ad = "X", Soyad = "Y", Rol = KullaniciRolu.Operator,
         }, "Baskasifre3"));
+    }
+
+    [Fact]
+    public async Task Yonetici_KendiHesabiniPasiflestiremez_RolunuDegistiremez_BaskasiniPasiflestirebilir()
+    {
+        var servis = new KullaniciServisi(_db.ContextOlustur);
+        var yonetici = (await servis.TumunuGetirAsync()).Single(k => k.Rol == KullaniciRolu.Yonetici);
+        var operatorKullanici = await servis.KayitEtAsync(new Kullanici
+        {
+            KullaniciAdi = "pasif.deneme", Ad = "Pasif", Soyad = "Deneme", Rol = KullaniciRolu.Operator,
+        }, "Deneme123");
+
+        Oturum.Ornek.Baslat(yonetici);
+        try
+        {
+            var hata = await Assert.ThrowsAsync<DogrulamaHatasi>(() => servis.SilAsync(yonetici.Id));
+            Assert.Contains("Kendi hesabınızı", hata.Message);
+
+            var kendisi = (await servis.GetirAsync(yonetici.Id))!;
+            kendisi.Rol = KullaniciRolu.Teknisyen;
+            hata = await Assert.ThrowsAsync<DogrulamaHatasi>(() => servis.GuncelleAsync(kendisi));
+            Assert.Contains("Kendi rolünüzü", hata.Message);
+
+            // Pasifleştirilen kullanıcı listeden çıkar ve artık giriş yapamaz.
+            await servis.SilAsync(operatorKullanici.Id);
+            Assert.DoesNotContain(await servis.TumunuGetirAsync(), k => k.Id == operatorKullanici.Id);
+            Assert.Null(await servis.GirisYapAsync("pasif.deneme", "Deneme123"));
+        }
+        finally
+        {
+            Oturum.Ornek.Kapat();
+        }
     }
 }

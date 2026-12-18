@@ -93,11 +93,20 @@ public class KullaniciServisi : ServisBase<Kullanici>
         k.SifreHash = mevcut.SifreHash;
 
         if (mevcut.Rol == KullaniciRolu.Yonetici && k.Rol != KullaniciRolu.Yonetici)
+        {
+            // Yönetici kendi rolünü düşürürse oturumu açıkken yönetim ekranlarına erişimi kalmazdı.
+            if (Oturum.Ornek.Kullanici?.Id == k.Id)
+                throw new DogrulamaHatasi("Kendi rolünüzü değiştiremezsiniz.");
             await SonYoneticiKontrolu(k.Id);
+        }
     }
 
     protected override Task SilmeKontrolleriAsync(Kullanici k)
-        => k.Rol == KullaniciRolu.Yonetici ? SonYoneticiKontrolu(k.Id) : Task.CompletedTask;
+    {
+        if (Oturum.Ornek.Kullanici?.Id == k.Id)
+            throw new DogrulamaHatasi("Kendi hesabınızı pasifleştiremezsiniz.");
+        return k.Rol == KullaniciRolu.Yonetici ? SonYoneticiKontrolu(k.Id) : Task.CompletedTask;
+    }
 
     /// <summary>Sistemde en az bir aktif yönetici kalmalıdır.</summary>
     private async Task SonYoneticiKontrolu(int haricId)

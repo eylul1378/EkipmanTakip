@@ -84,6 +84,9 @@ public partial class ListeModulu : ModulKontrolu
     /// <summary>Kayıtlar silinebilir mi? Silinmemesi gereken kayıtlarda (ör. arıza geçmişi) Sil düğmesi gizlenir.</summary>
     protected virtual bool SilinebilirMi => true;
 
+    /// <summary>Sil düğmesine basınca sorulan onay sorusu.</summary>
+    protected virtual string SilmeSorusu(BaseEntity kayit) => $"\"{kayit}\" kaydı silinsin mi?";
+
     // ---- Ortak davranış ----
 
     public override async Task YukleAsync()
@@ -282,7 +285,7 @@ public partial class ListeModulu : ModulKontrolu
         if (SeciliKayit is not { } kayit)
             return;
 
-        var cevap = XtraMessageBox.Show(FindForm(), $"\"{kayit}\" kaydı silinsin mi?", "Silme Onayı",
+        var cevap = XtraMessageBox.Show(FindForm(), SilmeSorusu(kayit), "Onay",
                                         MessageBoxButtons.YesNo, MessageBoxIcon.Question);
         if (cevap != DialogResult.Yes)
             return;
