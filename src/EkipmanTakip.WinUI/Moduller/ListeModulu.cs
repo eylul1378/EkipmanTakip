@@ -424,7 +424,8 @@ public partial class ListeModulu : ModulKontrolu
     {
         if (gridView.RowCount == 0 || gridView.GetRow(gridView.GetVisibleRowHandle(0)) is not { } ilk)
             return;
-        foreach (DevExpress.XtraGrid.Columns.GridColumn sutun in gridView.VisibleColumns)
+        // Genişlik değişince tablo görünen sütun listesini yeniler; bu yüzden listenin kopyası üzerinde dönülür.
+        foreach (var sutun in gridView.VisibleColumns.ToArray())
         {
             var deger = gridView.GetRowCellValue(gridView.GetVisibleRowHandle(0), sutun);
             if ((deger is Enum e && ModernGorunum.EnumRengi(e) != null) || RozetRengi(ilk, sutun.FieldName) != null)
