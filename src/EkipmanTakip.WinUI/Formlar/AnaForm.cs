@@ -104,6 +104,11 @@ public partial class AnaForm : FluentDesignForm
         baslikCubugu.TitleItemLinks.Insert(0, btnAsistan);
 
         GorunumDugmeleriniHazirla();
+
+        // Alt durum çubuğu (veritabanı bağlantısı, kullanıcı, oturum süresi) pencerenin tüm genişliğini kaplar.
+        var durumCubugu = new DurumCubugu { Name = "durumCubugu" };
+        Controls.Add(durumCubugu);
+        Controls.SetChildIndex(durumCubugu, Controls.Count - 1);
     }
 
     /// <summary>Üst çubuğa, Çıkış Yap'ın soluna yazı boyutu menüsü ve açık / koyu tema düğmesi eklenir.</summary>
