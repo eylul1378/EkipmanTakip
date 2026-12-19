@@ -14,6 +14,7 @@ internal static class Program
         // Hata yakalayıcılar her şeyden önce kurulur ki hiçbir hata programı çökertmesin.
         HataYoneticisi.Kaydet();
         ApplicationConfiguration.Initialize();
+        TurkceYerellestirme.Uygula();
         TemaYoneticisi.Baslat();
 
         // Örnek veri yenilenecekse beklenir; normal açılışta veritabanı giriş ekranı açıkken arka planda hazırlanır.
