@@ -8,25 +8,51 @@ olasılığını tahmin eden bir Windows masaüstü otomasyon sistemidir.
 
 > Proje geliştirme aşamasındadır.
 
-| Giriş ekranı | Gösterge paneli |
+| Açılış ekranı | Giriş ekranı |
 |---|---|
-| ![Giriş](docs/ekran-goruntuleri/01-giris.png) | ![Gösterge paneli](docs/ekran-goruntuleri/02-gosterge-paneli.png) |
-| **Ekipman listesi** | **Ekipman düzenleme** |
-| ![Ekipmanlar](docs/ekran-goruntuleri/03-ekipmanlar.png) | ![Ekipman düzenleme](docs/ekran-goruntuleri/04-ekipman-duzenleme.png) |
-| **Doğrulama uyarısı** | **Lokasyonlar** |
-| ![Doğrulama uyarısı](docs/ekran-goruntuleri/05-dogrulama-uyarisi.png) | ![Lokasyonlar](docs/ekran-goruntuleri/06-lokasyonlar.png) |
-| **Arıza kayıtları** | **Kapanmış arıza detayı** |
-| ![Arıza kayıtları](docs/ekran-goruntuleri/07-ariza-kayitlari.png) | ![Arıza detayı](docs/ekran-goruntuleri/08-ariza-detayi.png) |
-| **Bakım planları** | **Bakım takvimi** |
-| ![Bakım planları](docs/ekran-goruntuleri/09-bakim-planlari.png) | ![Bakım takvimi](docs/ekran-goruntuleri/10-bakim-takvimi.png) |
-| **Plandan bakım kaydı** | **Bakım kayıtları** |
-| ![Bakım yapıldı](docs/ekran-goruntuleri/11-bakim-yapildi.png) | ![Bakım kayıtları](docs/ekran-goruntuleri/12-bakim-kayitlari.png) |
-| **Gösterge paneli grafikleri** | **Risk değerlendirme** |
-| ![Gösterge grafikleri](docs/ekran-goruntuleri/13-gosterge-grafikler.png) | ![Risk değerlendirme](docs/ekran-goruntuleri/14-risk-degerlendirme.png) |
-| **Yapay zeka arıza tahmini** | **Asistan paneli** |
-| ![Yapay zeka tahmini](docs/ekran-goruntuleri/15-yapay-zeka-tahmini.png) | ![Asistan](docs/ekran-goruntuleri/16-asistan.png) |
-| **Raporlar (PDF)** | **Kullanıcı yönetimi** |
-| ![Raporlar](docs/ekran-goruntuleri/17-raporlar.png) | ![Kullanıcılar](docs/ekran-goruntuleri/18-kullanicilar.png) |
+| ![Açılış ekranı](docs/ekran-goruntuleri/01-acilis-ekrani.png) | ![Giriş ekranı](docs/ekran-goruntuleri/02-giris.png) |
+| **Gösterge paneli** | **Ekipman listesi** |
+| ![Gösterge paneli](docs/ekran-goruntuleri/03-gosterge-paneli.png) | ![Ekipman listesi](docs/ekran-goruntuleri/04-ekipmanlar.png) |
+| **Ekipman düzenleme** | **Kategoriler** |
+| ![Ekipman düzenleme](docs/ekran-goruntuleri/05-ekipman-formu.png) | ![Kategoriler](docs/ekran-goruntuleri/06-kategoriler.png) |
+| **Yeni kategori** | **Lokasyonlar** |
+| ![Yeni kategori](docs/ekran-goruntuleri/07-kategori-formu.png) | ![Lokasyonlar](docs/ekran-goruntuleri/08-lokasyonlar.png) |
+| **Yeni lokasyon** | **Arıza kayıtları** |
+| ![Yeni lokasyon](docs/ekran-goruntuleri/09-lokasyon-formu.png) | ![Arıza kayıtları](docs/ekran-goruntuleri/10-ariza-kayitlari.png) |
+| **Arıza bildirme** | **Teknisyen atama** |
+| ![Arıza bildirme](docs/ekran-goruntuleri/11-ariza-bildirme-formu.png) | ![Teknisyen atama](docs/ekran-goruntuleri/12-teknisyen-ata-formu.png) |
+| **Arızayı kapatma** | **Bakım planları** |
+| ![Arızayı kapatma](docs/ekran-goruntuleri/13-ariza-kapatma-formu.png) | ![Bakım planları](docs/ekran-goruntuleri/14-bakim-planlari.png) |
+| **Yeni bakım planı** | **Plandan bakım kaydı** |
+| ![Yeni bakım planı](docs/ekran-goruntuleri/15-bakim-plani-formu.png) | ![Plandan bakım kaydı](docs/ekran-goruntuleri/16-bakim-yapildi-formu.png) |
+| **Bakım takvimi** | **Bakım kayıtları** |
+| ![Bakım takvimi](docs/ekran-goruntuleri/17-bakim-takvimi.png) | ![Bakım kayıtları](docs/ekran-goruntuleri/18-bakim-kayitlari.png) |
+| **Yeni bakım kaydı** | **Risk değerlendirme** |
+| ![Yeni bakım kaydı](docs/ekran-goruntuleri/19-bakim-kaydi-formu.png) | ![Risk değerlendirme](docs/ekran-goruntuleri/20-risk-degerlendirme.png) |
+| **Yapay zeka arıza tahmini** | **Raporlar (PDF)** |
+| ![Yapay zeka arıza tahmini](docs/ekran-goruntuleri/21-yapay-zeka-tahmini.png) | ![Raporlar (PDF)](docs/ekran-goruntuleri/22-raporlar.png) |
+| **Kullanıcı yönetimi** | **Yeni kullanıcı** |
+| ![Kullanıcı yönetimi](docs/ekran-goruntuleri/23-kullanicilar.png) | ![Yeni kullanıcı](docs/ekran-goruntuleri/24-kullanici-formu.png) |
+| **Şifre sıfırlama** | **Asistan paneli** |
+| ![Şifre sıfırlama](docs/ekran-goruntuleri/25-sifre-sifirlama-formu.png) | ![Asistan paneli](docs/ekran-goruntuleri/26-asistan.png) |
+| **Koyu tema** |  |
+| ![Koyu tema](docs/ekran-goruntuleri/27-koyu-tema.png) |  |
+
+## Görünüm
+
+- Arayüzün tamamı DevExpress bileşenleriyle hazırlanmıştır. Tema **The Bezier**'dir; DevExpress'in özel palet
+  özelliğiyle hazır "Office Colorful" (açık) ve "Office Black" (koyu) paletleri kopyalanıp üst çubuk rengi logodaki
+  laciverdin açık tonuna çevrilmiştir. Sol menü de aynı renktedir; seçili sayfa parlak mavi ile vurgulanır.
+- Üst çubuktaki ay / güneş düğmesiyle **açık ve koyu tema** arasında geçilir; seçim bir sonraki açılışta da hatırlanır.
+- Tablolarda durum, öncelik, kritiklik ve risk seviyesi **renkli rozetlerle** gösterilir; gösterge panelindeki
+  sayılar, grafikler ve tablolar yuvarlak köşeli kartlar içindedir.
+- Programın **logosu** risk renkleriyle (yeşil, sarı, turuncu, kırmızı) çevrili bir dişlidir; giriş ve açılış
+  ekranında, pencere simgesinde ve PDF raporların başlığında kullanılır.
+- **Yazı boyutu** (Normal / Büyük / Çok büyük) üst çubuktan seçilir; projeksiyonda sunum için kullanışlıdır.
+- DevExpress'in kendi yazıları (mesaj kutusu düğmeleri, tablo menüleri, filtre ve dosya kaydetme pencereleri,
+  takvim, rapor önizlemesi) **Türkçeye çevrilmiştir**.
+- Ana pencerenin altındaki **durum çubuğu** veritabanı bağlantısını, giriş yapan kullanıcıyı ve oturum süresini gösterir.
+- Program açılırken logolu bir **açılış ekranı** gösterilir; bu sırada veritabanı arka planda hazırlanır.
 
 ## Risk Değerlendirme
 
