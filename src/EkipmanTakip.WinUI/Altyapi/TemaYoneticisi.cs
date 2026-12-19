@@ -1,17 +1,26 @@
 using DevExpress.LookAndFeel;
+using DevExpress.Skins;
+using DevExpress.Utils.Svg;
 using DevExpress.XtraEditors;
 
 namespace EkipmanTakip.WinUI.Altyapi;
 
 /// <summary>
-/// Görünüm ayarları: programın tamamı DevExpress WXI temasını kullanır; kullanıcı sadece
-/// açık / koyu renk ve yazı boyutunu seçer. Seçimler tercih dosyasına kaydedilir.
+/// Görünüm ayarları: programın tamamı DevExpress "The Bezier" temasını kullanır. Bu tema, DevExpress'in
+/// özel palet (renk takımı) özelliğini destekler: hazır "Office Colorful" (açık) ve "Office Black" (koyu)
+/// paletleri kopyalanır, üst çubuk rengi ("Key Paint") logodaki laciverdin açık tonuna çevrilir.
+/// Kullanıcı sadece açık / koyu renk ve yazı boyutunu seçer. Seçimler tercih dosyasına kaydedilir.
 /// </summary>
 internal static class TemaYoneticisi
 {
-    private const string Tema = "WXI";
-    private const string AcikPalet = "DefaultSkinPalette"; // WXI temasının açık (Freshness) paleti
-    private const string KoyuPalet = "Darkness";
+    public const string Tema = "The Bezier";
+    public const string AcikPalet = "Ekipman Mavi";
+    public const string KoyuPalet = "Ekipman Mavi Koyu";
+    private const string AcikTabanPalet = "Office Colorful";
+    private const string KoyuTabanPalet = "Office Black";
+
+    /// <summary>Üst çubuk ve sol menünün rengi (açık temada orta mavi, koyu temada koyu lacivert).</summary>
+    public static Color MenuRengi => KoyuMu ? Color.FromArgb(22, 38, 61) : Color.FromArgb(36, 69, 111);
 
     /// <summary>Seçilebilen yazı boyutları (punto). Projeksiyonda büyük yazı okunmayı kolaylaştırır.</summary>
     public static readonly (string Ad, float Boyut)[] YaziBoyutlari =
@@ -43,13 +52,37 @@ internal static class TemaYoneticisi
     public static void KoyuTemaAyarla(bool koyu, bool kaydet = true)
     {
         KoyuMu = koyu;
-        UserLookAndFeel.Default.SetSkinStyle(Tema, koyu ? KoyuPalet : AcikPalet);
+        string palet = koyu ? KoyuPalet : AcikPalet;
+        if (!PaletKayitliMi(palet))
+        {
+            // Taban paleti etkin yapılır, renkleri kopyalanıp üst çubuk rengi değiştirilerek kaydedilir.
+            UserLookAndFeel.Default.SetSkinStyle(Tema, koyu ? KoyuTabanPalet : AcikTabanPalet);
+            OzelPaletiKaydet(palet, MenuRengi);
+        }
+        UserLookAndFeel.Default.SetSkinStyle(Tema, palet);
         if (kaydet)
         {
             var tercihler = KullaniciTercihleri.Yukle();
             tercihler.KoyuTema = koyu;
             tercihler.Kaydet();
         }
+    }
+
+    private static bool PaletKayitliMi(string ad) =>
+        CommonSkins.GetSkin(UserLookAndFeel.Default).CustomSvgPalettes.Keys.Any(k => k.Name == ad);
+
+    /// <summary>Etkin paletin renkleri yeni bir palete kopyalanır; sadece üst çubuk rengi değişir.</summary>
+    private static void OzelPaletiKaydet(string ad, Color ustCubuk)
+    {
+        var skin = CommonSkins.GetSkin(UserLookAndFeel.Default);
+        var kaynak = skin.SvgPalettes.FirstOrDefault(kv => kv.Key.Name is not ("Normal" or "Disabled")).Value;
+        if (kaynak == null)
+            return;
+
+        var palet = new SvgPalette();
+        foreach (SvgColor renk in kaynak.Colors)
+            palet.Colors.Add(new SvgColor(renk.Name, renk.Name == "Key Paint" ? ustCubuk : renk.Value));
+        skin.CustomSvgPalettes.Add(new SvgPaletteKey(skin.CustomSvgPalettes.Count, ad), palet);
     }
 
     /// <summary>

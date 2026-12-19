@@ -105,6 +105,9 @@ public partial class AnaForm : FluentDesignForm
 
         GorunumDugmeleriniHazirla();
 
+        // Sol menü mavi (üst çubukla aynı renk); seçili sayfa parlak mavi zeminle gösterilir.
+        KenarMenuGorunumu.Hazirla(menu);
+
         // Alt durum çubuğu (veritabanı bağlantısı, kullanıcı, oturum süresi) pencerenin tüm genişliğini kaplar.
         var durumCubugu = new DurumCubugu { Name = "durumCubugu" };
         Controls.Add(durumCubugu);
@@ -139,6 +142,7 @@ public partial class AnaForm : FluentDesignForm
         {
             TemaYoneticisi.KoyuTemaAyarla(btnKoyuTema.Checked);
             KoyuTemaDugmesiniGuncelle();
+            KenarMenuGorunumu.Uygula(menu);
         };
         baslikCubugu.Items.Add(btnKoyuTema);
 
@@ -246,7 +250,7 @@ public partial class AnaForm : FluentDesignForm
 
     private void IkonlariAyarla()
     {
-        IconOptions.SvgImage = Ikonlar.Getir(Ikonlar.Ekipman);
+        IconOptions.SvgImage = Ikonlar.Logo();
         elmGostergePaneli.ImageOptions.SvgImage = Ikonlar.Getir(Ikonlar.AnaSayfa);
         elmEkipmanlar.ImageOptions.SvgImage = Ikonlar.Getir(Ikonlar.Ekipman);
         elmKategoriler.ImageOptions.SvgImage = Ikonlar.Getir(Ikonlar.Kategori);
