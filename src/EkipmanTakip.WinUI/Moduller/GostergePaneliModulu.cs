@@ -9,6 +9,7 @@ using EkipmanTakip.Business.Concrete;
 using EkipmanTakip.Business.Dto;
 using EkipmanTakip.Entities.Enums;
 using EkipmanTakip.WinUI.Altyapi;
+using EkipmanTakip.WinUI.Kontroller;
 
 namespace EkipmanTakip.WinUI.Moduller;
 
@@ -25,6 +26,7 @@ public partial class GostergePaneliModulu : ModulKontrolu
     public GostergePaneliModulu()
     {
         InitializeComponent();
+        ModernGorunum.Tablo(gridViewBakimlar, BakimDurumuRengi);
         GrafikleriEkle();
     }
 
@@ -82,7 +84,7 @@ public partial class GostergePaneliModulu : ModulKontrolu
 
     private static void GrafikKutusu(TablePanel panel, int sutun, string baslik, ChartControl grafik)
     {
-        var kutu = new GroupControl { Text = baslik, Dock = DockStyle.Fill, Margin = new Padding(sutun == 0 ? 0 : 6, 0, sutun == 2 ? 0 : 6, 0) };
+        var kutu = new KartPanel { Text = baslik, Dock = DockStyle.Fill, Margin = new Padding(sutun == 0 ? 0 : 6, 0, sutun == 2 ? 0 : 6, 0) };
         kutu.Controls.Add(grafik);
         panel.Controls.Add(kutu);
         panel.SetCell(kutu, 0, sutun);
@@ -123,34 +125,24 @@ public partial class GostergePaneliModulu : ModulKontrolu
         gridArizalar.DataSource = ozet.AcikArizalar;
         gridViewBakimlar.BestFitColumns();
         gridViewArizalar.BestFitColumns();
-        gridViewBakimlar.Columns[nameof(YaklasanBakimSatiri.Durum)].MinWidth = 110;
+        gridViewBakimlar.Columns[nameof(YaklasanBakimSatiri.Durum)].MinWidth = 128;
+        // Rozetli sütunlara rozetin kenar boşluğu kadar yer açılır.
+        gridViewArizalar.Columns[nameof(AcikArizaSatiri.Oncelik)].Width += 18;
+        gridViewArizalar.Columns[nameof(AcikArizaSatiri.Durum)].Width += 18;
         gridViewBakimlar.Columns[nameof(YaklasanBakimSatiri.Tarih)].MinWidth = 90;
     }
 
     private static string OranYazisi(int parca, int toplam)
         => toplam == 0 ? "-" : $"Ekipmanların %{100.0 * parca / toplam:0}'i";
 
-    /// <summary>Gecikmiş bakımlar kırmızı, bugün yapılacaklar turuncu gösterilir.</summary>
-    private void gridViewBakimlar_RowStyle(object sender, RowStyleEventArgs e)
-    {
-        if (gridViewBakimlar.GetRow(e.RowHandle) is not YaklasanBakimSatiri satir)
-            return;
-        if (satir.GecikmeGun > 0)
-            e.Appearance.ForeColor = DXSkinColors.ForeColors.Critical;
-        else if (satir.GecikmeGun == 0)
-            e.Appearance.ForeColor = DXSkinColors.ForeColors.Warning;
-    }
+    // Satırlar renklenmez; bakım durumu ve arıza önceliği/durumu renkli rozetle gösterilir (ModernGorunum).
+    private void gridViewBakimlar_RowStyle(object sender, RowStyleEventArgs e) { }
 
-    /// <summary>Acil arızalar kırmızı, yüksek öncelikliler turuncu gösterilir.</summary>
-    private void gridViewArizalar_RowStyle(object sender, RowStyleEventArgs e)
-    {
-        if (gridViewArizalar.GetRow(e.RowHandle) is not AcikArizaSatiri satir)
-            return;
-        e.Appearance.ForeColor = satir.Oncelik switch
-        {
-            OncelikSeviyesi.Acil => DXSkinColors.ForeColors.Critical,
-            OncelikSeviyesi.Yuksek => DXSkinColors.ForeColors.Warning,
-            _ => e.Appearance.ForeColor,
-        };
-    }
+    private void gridViewArizalar_RowStyle(object sender, RowStyleEventArgs e) { }
+
+    /// <summary>Yaklaşan bakımlar tablosunda "Durum" rozeti: gecikmiş kırmızı, bugün turuncu, diğerleri yeşil.</summary>
+    private static Color? BakimDurumuRengi(object satir, string alan)
+        => satir is YaklasanBakimSatiri b && alan == nameof(YaklasanBakimSatiri.Durum)
+            ? b.GecikmeGun > 0 ? ModernGorunum.KirmiziRenk : b.GecikmeGun == 0 ? ModernGorunum.TuruncuRenk : ModernGorunum.YesilRenk
+            : null;
 }

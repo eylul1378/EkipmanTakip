@@ -164,7 +164,7 @@ internal static class ModernGorunum
 
         bool koyu = TemaYoneticisi.KoyuMu;
         var font = e.Appearance.GetFont();
-        var olcu = TextRenderer.MeasureText(metin, font);
+        var olcu = Size.Ceiling(e.Cache.CalcTextSize(metin, font));
         int yukseklik = Math.Min(e.Bounds.Height - 6, olcu.Height + 6);
         int genislik = Math.Min(e.Bounds.Width - 8, olcu.Width + 14);
         if (genislik <= 0 || yukseklik <= 0)
@@ -195,19 +195,6 @@ internal static class ModernGorunum
         dugme.Appearance.ForeColor = Color.White;
         dugme.Appearance.Options.UseBackColor = true;
         dugme.Appearance.Options.UseForeColor = true;
-    }
-
-    /// <summary>Yuvarlak köşeli dikdörtgen yolu (kartlar ve rozetler için).</summary>
-    public static GraphicsPath YuvarlakKose(Rectangle r, int yaricap)
-    {
-        int cap = Math.Max(1, Math.Min(yaricap * 2, Math.Min(r.Width, r.Height)));
-        var yol = new GraphicsPath();
-        yol.AddArc(r.X, r.Y, cap, cap, 180, 90);
-        yol.AddArc(r.Right - cap, r.Y, cap, cap, 270, 90);
-        yol.AddArc(r.Right - cap, r.Bottom - cap, cap, cap, 0, 90);
-        yol.AddArc(r.X, r.Bottom - cap, cap, cap, 90, 90);
-        yol.CloseFigure();
-        return yol;
     }
 
     public static Color Karistir(Color a, Color b, float oran) => Color.FromArgb(

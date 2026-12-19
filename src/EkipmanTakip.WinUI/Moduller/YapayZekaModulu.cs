@@ -14,6 +14,7 @@ using EkipmanTakip.Business.Guvenlik;
 using EkipmanTakip.Business.YapayZeka;
 using EkipmanTakip.Entities.Enums;
 using EkipmanTakip.WinUI.Altyapi;
+using EkipmanTakip.WinUI.Kontroller;
 
 namespace EkipmanTakip.WinUI.Moduller;
 
@@ -30,13 +31,13 @@ public class YapayZekaModulu : ListeModulu
     private readonly ImageComboBoxEdit cmbSeviye = new() { Name = "cmbTahminSeviyesi" };
 
     private readonly PanelControl pnlSag = new() { Dock = DockStyle.Right, Width = 410, BorderStyle = BorderStyles.NoBorder, Padding = new Padding(8, 0, 0, 0) };
-    private readonly GroupControl grpBasari = new() { Dock = DockStyle.Top, Height = 360, Text = "Model Başarısı" };
+    private readonly KartPanel grpBasari = new() { Dock = DockStyle.Top, Height = 360, Text = "Model Başarısı" };
     private readonly LabelControl lblIsabet = new() { Name = "lblIsabet" };
     private readonly LabelControl lblIsabetAciklama = new();
     private readonly LabelControl lblAuc = new() { Name = "lblAuc" };
     private readonly LabelControl lblAucAciklama = new();
     private readonly LabelControl lblDetay = new() { Name = "lblModelDetay" };
-    private readonly GroupControl grpOnem = new() { Dock = DockStyle.Fill, Text = "Modelin En Çok Dikkate Aldığı Bilgiler" };
+    private readonly KartPanel grpOnem = new() { Dock = DockStyle.Fill, Text = "Modelin En Çok Dikkate Aldığı Bilgiler" };
     private readonly ChartControl grafikOnem = new() { Name = "grafikOzellikOnemi", Dock = DockStyle.Fill };
 
     public YapayZekaModulu()
@@ -58,7 +59,6 @@ public class YapayZekaModulu : ListeModulu
         Controls.Add(pnlSag);
         Controls.SetChildIndex(pnlSag, 1); // tablonun sağına, arama kutusunun altına
 
-        gridView.RowCellStyle += TahminHucresiniBoya;
     }
 
     public override string Baslik => "Yapay Zeka Tahmini";
@@ -67,11 +67,8 @@ public class YapayZekaModulu : ListeModulu
 
     protected override bool SilinebilirMi => false;
 
-    public override async Task YukleAsync()
-    {
-        await base.YukleAsync();
-        grpKayit.Visible = false; // tahminler elle eklenmez
-    }
+    // Tahminler elle eklenmez.
+    protected override bool KayitIslemleriVar => false;
 
     // ---- Liste ----
 
@@ -107,25 +104,11 @@ public class YapayZekaModulu : ListeModulu
         SayiSutunuEkle(nameof(ArizaTahmini.Yas), "Yaş", "0.0 'yıl'").MinWidth = 70;
     }
 
-    /// <summary>Tahmin hücresi seviyeye göre renklenir (risk ekranıyla aynı renkler).</summary>
-    private void TahminHucresiniBoya(object sender, RowCellStyleEventArgs e)
-    {
-        if (gridView.GetRow(e.RowHandle) is not ArizaTahmini t)
-            return;
-        if (e.Column.FieldName == nameof(ArizaTahmini.TahminSeviyesi))
-        {
-            var seviye = SeviyeKarsiligi(t.TahminSeviyesi);
-            e.Appearance.BackColor = RiskRenkleri.Renk(seviye);
-            e.Appearance.ForeColor = RiskRenkleri.YaziRengi(seviye);
-            e.Appearance.FontStyleDelta = FontStyle.Bold;
-            e.Appearance.TextOptions.HAlignment = HorzAlignment.Center;
-        }
-        else if (e.Column.FieldName == nameof(ArizaTahmini.RiskSeviyesi) && t.RiskSeviyesi is { } risk)
-        {
-            e.Appearance.ForeColor = risk == RiskSeviyesi.Orta ? Color.FromArgb(190, 150, 0) : RiskRenkleri.Renk(risk);
-            e.Appearance.FontStyleDelta = FontStyle.Bold;
-        }
-    }
+    /// <summary>Tahmin seviyesi ("Çok yüksek", "Yüksek"...) risk ekranıyla aynı renklerde rozet olarak gösterilir.</summary>
+    protected override Color? RozetRengi(object satir, string alan)
+        => satir is ArizaTahmini t && alan == nameof(ArizaTahmini.TahminSeviyesi)
+            ? ModernGorunum.SeviyeRengi(SeviyeKarsiligi(t.TahminSeviyesi))
+            : null;
 
     private static RiskSeviyesi SeviyeKarsiligi(string tahminSeviyesi) => tahminSeviyesi switch
     {

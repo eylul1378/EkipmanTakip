@@ -26,21 +26,19 @@ namespace EkipmanTakip.WinUI.Moduller
             this.kartBuAyAriza = new EkipmanTakip.WinUI.Kontroller.OzetKarti();
             this.kartBuAyMaliyet = new EkipmanTakip.WinUI.Kontroller.OzetKarti();
             this.bolucu = new DevExpress.XtraEditors.SplitContainerControl();
-            this.grpBakimlar = new DevExpress.XtraEditors.GroupControl();
+            this.grpBakimlar = new EkipmanTakip.WinUI.Kontroller.KartPanel();
             this.gridBakimlar = new DevExpress.XtraGrid.GridControl();
             this.gridViewBakimlar = new DevExpress.XtraGrid.Views.Grid.GridView();
-            this.grpArizalar = new DevExpress.XtraEditors.GroupControl();
+            this.grpArizalar = new EkipmanTakip.WinUI.Kontroller.KartPanel();
             this.gridArizalar = new DevExpress.XtraGrid.GridControl();
             this.gridViewArizalar = new DevExpress.XtraGrid.Views.Grid.GridView();
             ((System.ComponentModel.ISupportInitialize)(this.kartPaneli)).BeginInit();
             this.kartPaneli.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this.bolucu)).BeginInit();
             this.bolucu.SuspendLayout();
-            ((System.ComponentModel.ISupportInitialize)(this.grpBakimlar)).BeginInit();
             this.grpBakimlar.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this.gridBakimlar)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.gridViewBakimlar)).BeginInit();
-            ((System.ComponentModel.ISupportInitialize)(this.grpArizalar)).BeginInit();
             this.grpArizalar.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this.gridArizalar)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.gridViewArizalar)).BeginInit();
@@ -203,11 +201,9 @@ namespace EkipmanTakip.WinUI.Moduller
             this.kartPaneli.ResumeLayout(false);
             ((System.ComponentModel.ISupportInitialize)(this.bolucu)).EndInit();
             this.bolucu.ResumeLayout(false);
-            ((System.ComponentModel.ISupportInitialize)(this.grpBakimlar)).EndInit();
             this.grpBakimlar.ResumeLayout(false);
             ((System.ComponentModel.ISupportInitialize)(this.gridBakimlar)).EndInit();
             ((System.ComponentModel.ISupportInitialize)(this.gridViewBakimlar)).EndInit();
-            ((System.ComponentModel.ISupportInitialize)(this.grpArizalar)).EndInit();
             this.grpArizalar.ResumeLayout(false);
             ((System.ComponentModel.ISupportInitialize)(this.gridArizalar)).EndInit();
             ((System.ComponentModel.ISupportInitialize)(this.gridViewArizalar)).EndInit();
@@ -225,10 +221,10 @@ namespace EkipmanTakip.WinUI.Moduller
         private EkipmanTakip.WinUI.Kontroller.OzetKarti kartBuAyAriza;
         private EkipmanTakip.WinUI.Kontroller.OzetKarti kartBuAyMaliyet;
         private DevExpress.XtraEditors.SplitContainerControl bolucu;
-        private DevExpress.XtraEditors.GroupControl grpBakimlar;
+        private EkipmanTakip.WinUI.Kontroller.KartPanel grpBakimlar;
         private DevExpress.XtraGrid.GridControl gridBakimlar;
         private DevExpress.XtraGrid.Views.Grid.GridView gridViewBakimlar;
-        private DevExpress.XtraEditors.GroupControl grpArizalar;
+        private EkipmanTakip.WinUI.Kontroller.KartPanel grpArizalar;
         private DevExpress.XtraGrid.GridControl gridArizalar;
         private DevExpress.XtraGrid.Views.Grid.GridView gridViewArizalar;
     }

@@ -29,10 +29,10 @@ public class RiskDegerlendirmeModulu : ListeModulu
     private readonly RepositoryItemComboBox _yontemListesi = new() { TextEditStyle = DevExpress.XtraEditors.Controls.TextEditStyles.DisableTextEditor };
 
     private readonly PanelControl pnlSag = new() { Dock = DockStyle.Right, Width = 410, BorderStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder, Padding = new Padding(8, 0, 0, 0) };
-    private readonly GroupControl grpMatris = new() { Dock = DockStyle.Top, Height = 330, Text = "Risk Matrisi (Olasılık × Şiddet)" };
+    private readonly KartPanel grpMatris = new() { Dock = DockStyle.Top, Height = 330, Text = "Risk Matrisi (Olasılık × Şiddet)" };
     private readonly RiskMatrisi matris = new() { Name = "riskMatrisi", Dock = DockStyle.Fill };
-    private readonly GroupControl grpGecmis = new() { Dock = DockStyle.Fill, Text = "Risk Geçmişi" };
-    private readonly GroupControl grpOneriler = new() { Dock = DockStyle.Bottom, Height = 150, Text = "Öneriler" };
+    private readonly KartPanel grpGecmis = new() { Dock = DockStyle.Fill, Text = "Risk Geçmişi" };
+    private readonly KartPanel grpOneriler = new() { Dock = DockStyle.Bottom, Height = 150, Text = "Öneriler" };
     private readonly MemoEdit memoOneriler = new() { Name = "memoOneriler", Dock = DockStyle.Fill };
     private readonly ChartControl grafikGecmis = new() { Name = "grafikRiskGecmisi", Dock = DockStyle.Fill };
 
@@ -77,7 +77,6 @@ public class RiskDegerlendirmeModulu : ListeModulu
         matris.HucreSecildi += (_, secili) => MatrisFiltresiUygula(secili);
         GrafigiHazirla();
 
-        gridView.RowCellStyle += SeviyeHucresiniBoya;
     }
 
     public override string Baslik => "Risk Değerlendirme";
@@ -86,12 +85,8 @@ public class RiskDegerlendirmeModulu : ListeModulu
 
     protected override bool SilinebilirMi => false;
 
-    public override async Task YukleAsync()
-    {
-        await base.YukleAsync();
-        // Risk kayıtları elle eklenip düzenlenmez; sadece hesaplanır.
-        grpKayit.Visible = false;
-    }
+    // Risk kayıtları elle eklenip düzenlenmez; sadece hesaplanır.
+    protected override bool KayitIslemleriVar => false;
 
     // ---- Liste ----
 
@@ -131,18 +126,6 @@ public class RiskDegerlendirmeModulu : ListeModulu
         var yontem = SutunEkle(nameof(RiskDegerlendirmesi.HesaplamaYontemi), "Yöntem");
         yontem.Visible = false;
         SutunEkle(nameof(RiskDegerlendirmesi.Oneriler), "Öneriler").MinWidth = 200;
-    }
-
-    /// <summary>Seviye hücresi seviyenin rengiyle boyanır (yeşil → kırmızı).</summary>
-    private void SeviyeHucresiniBoya(object sender, RowCellStyleEventArgs e)
-    {
-        if (e.Column.FieldName != nameof(RiskDegerlendirmesi.RiskSeviyesi) ||
-            gridView.GetRow(e.RowHandle) is not RiskDegerlendirmesi r)
-            return;
-        e.Appearance.BackColor = RiskRenkleri.Renk(r.RiskSeviyesi);
-        e.Appearance.ForeColor = RiskRenkleri.YaziRengi(r.RiskSeviyesi);
-        e.Appearance.FontStyleDelta = FontStyle.Bold;
-        e.Appearance.TextOptions.HAlignment = HorzAlignment.Center;
     }
 
     /// <summary>Matriste bir kutu seçilince liste o olasılık-şiddet çiftine süzülür.</summary>

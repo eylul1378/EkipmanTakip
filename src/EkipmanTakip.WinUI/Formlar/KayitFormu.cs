@@ -15,6 +15,7 @@ public partial class KayitFormu : XtraForm
     public KayitFormu()
     {
         InitializeComponent();
+        ModernGorunum.BirincilDugme(btnKaydet); // ana işlem düğmesi vurgu renginde
     }
 
     /// <summary>Kaydedilen kaydın Id'si: liste ekranı kaydı bu Id ile seçer.</summary>
