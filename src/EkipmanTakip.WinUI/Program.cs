@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using DevExpress.XtraSplashScreen;
 using EkipmanTakip.Business.VeriTohumlama;
 using EkipmanTakip.WinUI.Altyapi;
@@ -25,7 +26,7 @@ internal static class Program
         }
         else
         {
-            VeritabaniHazirligi.Baslat();
+            AcilisEkraniniGoster();
         }
 
         // Kullanıcı "Çıkış Yap" dedikçe giriş ekranına geri dönülür; pencere kapatılırsa program biter.
@@ -56,7 +57,37 @@ internal static class Program
         }
     }
 
-    /// <summary>Migration'ları uygular ve veritabanı boşsa örnek verileri yükler.</summary>
+    /// <summary>
+    /// Logolu açılış ekranı gösterilir; bu sırada veritabanı arka planda hazırlanmaya başlar.
+    /// Ekran en az 1,5 saniye açık kalır, veritabanı için en fazla 4 saniye beklenir
+    /// (hazırlık bitmezse giriş ekranı açıkken sürer).
+    /// </summary>
+    private static void AcilisEkraniniGoster()
+    {
+        var sure = Stopwatch.StartNew();
+        var secenekler = new FluentSplashScreenOptions
+        {
+            Title = "Ekipman Takip Sistemi",
+            Subtitle = "Arıza Risk Değerlendirme ve Bakım Takip",
+            LeftFooter = "YMH219 · Nesne Tabanlı Programlama",
+            RightFooter = "Yükleniyor...",
+            LoadingIndicatorType = FluentLoadingIndicatorType.Dots,
+            OpacityColor = Color.FromArgb(0, 90, 158),
+            Opacity = 240, // 0-255: arkadaki pencereler görünmesin
+        };
+        secenekler.LogoImageOptions.SvgImage = Ikonlar.Getir(Ikonlar.Ekipman);
+        secenekler.LogoImageOptions.SvgImageSize = new Size(80, 80);
+        SplashScreenManager.ShowFluentSplashScreen(secenekler, useFadeIn: true, useFadeOut: true);
+
+        VeritabaniHazirligi.Baslat();
+        VeritabaniHazirligi.KisaBekle(TimeSpan.FromSeconds(4));
+
+        var kalan = TimeSpan.FromSeconds(1.5) - sure.Elapsed;
+        if (kalan > TimeSpan.Zero)
+            Thread.Sleep(kalan);
+        SplashScreenManager.CloseForm(false);
+    }
+
     /// <summary>"--ornek-veriyi-yenile" ile başlatılınca veritabanı boşaltılıp örnek veriler baştan yüklenir.</summary>
     private static bool OrnekVeriyiYenile()
     {

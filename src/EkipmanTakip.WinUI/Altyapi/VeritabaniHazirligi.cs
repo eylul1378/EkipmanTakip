@@ -46,6 +46,19 @@ public static class VeritabaniHazirligi
         }
     }
 
+    /// <summary>Hazırlığın bitmesini en fazla verilen süre kadar bekler (açılış ekranı için). Hata burada gösterilmez.</summary>
+    public static void KisaBekle(TimeSpan enFazla)
+    {
+        try
+        {
+            _gorev?.Wait(enFazla);
+        }
+        catch (AggregateException)
+        {
+            // Hata, kullanıcı giriş yapmak istediğinde BekleAsync içinde gösterilir.
+        }
+    }
+
     /// <summary>Hazırlığın bitmesini bekler. Hata olursa bir sonraki denemede hazırlık baştan yapılır.</summary>
     public static async Task BekleAsync()
     {
