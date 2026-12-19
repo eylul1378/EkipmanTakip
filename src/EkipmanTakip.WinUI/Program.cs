@@ -37,9 +37,21 @@ internal static class Program
                     return;
             }
 
-            using var anaForm = new AnaForm();
-            Application.Run(anaForm);
-            if (!anaForm.OturumKapatildi)
+            // Yazı boyutu değişince ana pencere aynı oturumla ve aynı ekranla yeniden açılır.
+            string? acilacakModul = null;
+            bool oturumKapatildi;
+            while (true)
+            {
+                using var anaForm = new AnaForm(acilacakModul);
+                Application.Run(anaForm);
+                if (!anaForm.YenidenAcilsin)
+                {
+                    oturumKapatildi = anaForm.OturumKapatildi;
+                    break;
+                }
+                acilacakModul = anaForm.AcikModulAdi;
+            }
+            if (!oturumKapatildi)
                 return;
         }
     }

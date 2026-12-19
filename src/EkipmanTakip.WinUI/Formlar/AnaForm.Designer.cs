@@ -37,8 +37,6 @@ namespace EkipmanTakip.WinUI.Formlar
             this.elmKullanicilar = new DevExpress.XtraBars.Navigation.AccordionControlElement();
             this.baslikCubugu = new DevExpress.XtraBars.FluentDesignSystem.FluentDesignFormControl();
             this.lblKullanici = new DevExpress.XtraBars.BarStaticItem();
-            this.btnTema = new DevExpress.XtraBars.SkinDropDownButtonItem();
-            this.btnPalet = new DevExpress.XtraBars.SkinPaletteDropDownButtonItem();
             this.btnCikisYap = new DevExpress.XtraBars.BarButtonItem();
             ((System.ComponentModel.ISupportInitialize)(this.menu)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.baslikCubugu)).BeginInit();
@@ -186,8 +184,6 @@ namespace EkipmanTakip.WinUI.Formlar
             this.baslikCubugu.FluentDesignForm = this;
             this.baslikCubugu.Items.AddRange(new DevExpress.XtraBars.BarItem[] {
             this.lblKullanici,
-            this.btnTema,
-            this.btnPalet,
             this.btnCikisYap});
             this.baslikCubugu.Location = new System.Drawing.Point(0, 0);
             this.baslikCubugu.Name = "baslikCubugu";
@@ -195,8 +191,6 @@ namespace EkipmanTakip.WinUI.Formlar
             this.baslikCubugu.TabIndex = 2;
             this.baslikCubugu.TabStop = false;
             this.baslikCubugu.TitleItemLinks.Add(this.lblKullanici);
-            this.baslikCubugu.TitleItemLinks.Add(this.btnTema);
-            this.baslikCubugu.TitleItemLinks.Add(this.btnPalet);
             this.baslikCubugu.TitleItemLinks.Add(this.btnCikisYap);
             //
             // lblKullanici
@@ -204,18 +198,6 @@ namespace EkipmanTakip.WinUI.Formlar
             this.lblKullanici.Id = 0;
             this.lblKullanici.Name = "lblKullanici";
             this.lblKullanici.Caption = "Kullanıcı";
-            //
-            // btnTema
-            //
-            this.btnTema.Id = 1;
-            this.btnTema.Name = "btnTema";
-            this.btnTema.Hint = "Tema seç";
-            //
-            // btnPalet
-            //
-            this.btnPalet.Id = 2;
-            this.btnPalet.Name = "btnPalet";
-            this.btnPalet.Hint = "Renk paleti seç";
             //
             // btnCikisYap
             //
@@ -269,8 +251,6 @@ namespace EkipmanTakip.WinUI.Formlar
         private DevExpress.XtraBars.Navigation.AccordionControlElement elmKullanicilar;
         private DevExpress.XtraBars.FluentDesignSystem.FluentDesignFormControl baslikCubugu;
         private DevExpress.XtraBars.BarStaticItem lblKullanici;
-        private DevExpress.XtraBars.SkinDropDownButtonItem btnTema;
-        private DevExpress.XtraBars.SkinPaletteDropDownButtonItem btnPalet;
         private DevExpress.XtraBars.BarButtonItem btnCikisYap;
     }
 }

@@ -29,12 +29,35 @@ public partial class AnaForm : FluentDesignForm
     private readonly BarSubItem mnuKullanici = new() { Name = "mnuKullanici" };
     private readonly BarButtonItem btnSifremiDegistir = new() { Caption = "Şifremi Değiştir", Name = "btnSifremiDegistir" };
 
+    // Görünüm: yazı boyutu menüsü ve açık / koyu tema düğmesi.
+    private readonly BarSubItem mnuYaziBoyutu = new() { Name = "mnuYaziBoyutu", Caption = "Yazı boyutu", Hint = "Yazı boyutu" };
+    private readonly BarCheckItem btnKoyuTema = new() { Name = "btnKoyuTema", Caption = "Koyu tema" };
+
+    // Açılışta gösterilecek ekran (yazı boyutu değişip pencere yeniden açılınca aynı ekrana dönülür).
+    private readonly string? _acilacakModul;
+
     /// <summary>Kullanıcı "Çıkış Yap" dediyse true: Program tekrar giriş ekranını açar.</summary>
     public bool OturumKapatildi { get; private set; }
 
-    public AnaForm()
+    /// <summary>Yazı boyutu değiştiyse true: Program ana pencereyi aynı oturumla yeniden açar.</summary>
+    public bool YenidenAcilsin { get; private set; }
+
+    /// <summary>Açık olan ekranın menü öğesi adı (pencere yeniden açılınca bu ekrana dönülür).</summary>
+    public string? AcikModulAdi { get; private set; }
+
+    /// <param name="acilacakModul">Açılışta gösterilecek menü öğesinin adı; null ise Gösterge Paneli.</param>
+    public AnaForm(string? acilacakModul = null)
     {
         InitializeComponent();
+        _acilacakModul = acilacakModul;
+
+        // Sol menü masaüstü arka planını yarı saydam göstermesin; açık ve koyu temada temanın kendi rengiyle çizilsin.
+        EnableAcrylicAccent = false;
+
+        // Sol menünün yazıları da seçilen yazı boyutuna göre büyür.
+        int fark = (int)Math.Round(TemaYoneticisi.Yazi(9f) - 9f);
+        menu.Appearance.Item.Default.FontSizeDelta = fark;
+        menu.Appearance.Group.Default.FontSizeDelta = fark;
 
         // Modüller alanı tamamen doldurur; kaydırma çubuğuna gerek yok. Hızlı ekran değişiminde
         // içerik yana kaymasın diye kaydırma kapatılır.
@@ -79,6 +102,62 @@ public partial class AnaForm : FluentDesignForm
         btnAsistan.CheckedChanged += async (_, _) => await AsistaniGosterAsync(btnAsistan.Checked);
         baslikCubugu.Items.Add(btnAsistan);
         baslikCubugu.TitleItemLinks.Insert(0, btnAsistan);
+
+        GorunumDugmeleriniHazirla();
+    }
+
+    /// <summary>Üst çubuğa, Çıkış Yap'ın soluna yazı boyutu menüsü ve açık / koyu tema düğmesi eklenir.</summary>
+    private void GorunumDugmeleriniHazirla()
+    {
+        mnuYaziBoyutu.ImageOptions.SvgImage = Ikonlar.Getir(Ikonlar.YaziBoyutu);
+        mnuYaziBoyutu.PaintStyle = BarItemPaintStyle.CaptionGlyph;
+        baslikCubugu.Items.Add(mnuYaziBoyutu);
+        for (int i = 0; i < TemaYoneticisi.YaziBoyutlari.Length; i++)
+        {
+            int sira = i;
+            var secenek = new BarCheckItem
+            {
+                Caption = TemaYoneticisi.YaziBoyutlari[i].Ad,
+                Name = "btnYazi" + i,
+                GroupIndex = 1, // aynı anda tek seçenek işaretli olur
+                Checked = i == TemaYoneticisi.YaziBoyutu,
+            };
+            secenek.ItemClick += (_, _) => YaziBoyutunuDegistir(sira);
+            baslikCubugu.Items.Add(secenek);
+            mnuYaziBoyutu.ItemLinks.Add(secenek);
+        }
+
+        btnKoyuTema.PaintStyle = BarItemPaintStyle.Standard;
+        btnKoyuTema.Checked = TemaYoneticisi.KoyuMu;
+        KoyuTemaDugmesiniGuncelle();
+        btnKoyuTema.CheckedChanged += (_, _) =>
+        {
+            TemaYoneticisi.KoyuTemaAyarla(btnKoyuTema.Checked);
+            KoyuTemaDugmesiniGuncelle();
+        };
+        baslikCubugu.Items.Add(btnKoyuTema);
+
+        int cikisSirasi = baslikCubugu.TitleItemLinks.IndexOf(btnCikisYap.Links[0]);
+        baslikCubugu.TitleItemLinks.Insert(cikisSirasi, btnKoyuTema);
+        baslikCubugu.TitleItemLinks.Insert(cikisSirasi, mnuYaziBoyutu);
+    }
+
+    /// <summary>Koyu temadayken güneş (açığa geç), açık temadayken ay (koyuya geç) simgesi gösterilir.</summary>
+    private void KoyuTemaDugmesiniGuncelle()
+    {
+        bool koyu = btnKoyuTema.Checked;
+        btnKoyuTema.ImageOptions.SvgImage = Ikonlar.Getir(koyu ? Ikonlar.AcikTema : Ikonlar.KoyuTema);
+        btnKoyuTema.Hint = koyu ? "Açık temaya geç" : "Koyu temaya geç";
+    }
+
+    private void YaziBoyutunuDegistir(int sira)
+    {
+        if (sira == TemaYoneticisi.YaziBoyutu)
+            return;
+        TemaYoneticisi.YaziBoyutunuAyarla(sira);
+        // Yeni yazı boyutu kontroller yeniden oluşturulunca uygulanır: pencere aynı oturum ve ekranla yeniden açılır.
+        YenidenAcilsin = true;
+        Close();
     }
 
     private async Task AsistaniGosterAsync(bool goster)
@@ -102,7 +181,8 @@ public partial class AnaForm : FluentDesignForm
 
     private async void AnaForm_Load(object? sender, EventArgs e)
     {
-        await ModulAcAsync(elmGostergePaneli);
+        var ilkEkran = _moduller.Keys.FirstOrDefault(o => o.Name == _acilacakModul && o.Visible) ?? elmGostergePaneli;
+        await ModulAcAsync(ilkEkran);
     }
 
     private async void menu_ElementClick(object sender, ElementClickEventArgs e)
@@ -127,6 +207,7 @@ public partial class AnaForm : FluentDesignForm
         anaKonteyner.ResumeLayout();
 
         _aktifModul = yeniModul;
+        AcikModulAdi = oge.Name;
         menu.SelectedElement = oge;
         Text = $"{yeniModul.Baslik} - Ekipman Takip Sistemi";
 

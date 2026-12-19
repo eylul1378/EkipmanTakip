@@ -3,7 +3,7 @@ using System.Text.Json;
 namespace EkipmanTakip.WinUI.Altyapi;
 
 /// <summary>
-/// Kullanıcının bilgisayara özel tercihleri (tema, son kullanıcı adı).
+/// Kullanıcının bilgisayara özel tercihleri (açık/koyu tema, yazı boyutu, son kullanıcı adı).
 /// %AppData%\EkipmanTakip\tercihler.json dosyasında saklanır.
 /// </summary>
 internal sealed class KullaniciTercihleri
@@ -11,8 +11,11 @@ internal sealed class KullaniciTercihleri
     private static readonly string Dosya = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "EkipmanTakip", "tercihler.json");
 
-    public string TemaAdi { get; set; } = "WXI";
-    public string? PaletAdi { get; set; } = "Freshness";
+    /// <summary>Koyu tema seçiliyse true (WXI temasının koyu paleti).</summary>
+    public bool KoyuTema { get; set; }
+
+    /// <summary>0: Normal, 1: Büyük, 2: Çok büyük (bkz. TemaYoneticisi.YaziBoyutlari).</summary>
+    public int YaziBoyutu { get; set; }
     public bool KullaniciAdiniHatirla { get; set; } = true;
     public string? SonKullaniciAdi { get; set; }
 

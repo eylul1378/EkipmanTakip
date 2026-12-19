@@ -32,6 +32,11 @@ internal static class Ikonlar
     public const string Liste = "svgimages/icon builder/actions_list.svg";
     public const string Takvim = "svgimages/icon builder/actions_calendar.svg";
     public const string Yazdir = "svgimages/print/print.svg";
+    public const string KoyuTema = "svgimages/icon builder/weather_moon.svg";
+    public const string AcikTema = "svgimages/icon builder/weather_sunny.svg";
+    public const string YaziBoyutu = "svgimages/richedit/fontsize.svg";
+    public const string Veritabani = "svgimages/icon builder/actions_database.svg";
+    public const string Saat = "svgimages/icon builder/actions_clock.svg";
     public const string Asistan = "svgimages/icon builder/actions_comment.svg";
     public const string Hesapla = "svgimages/spreadsheet/calculatesheet.svg";
 
