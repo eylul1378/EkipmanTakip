@@ -51,6 +51,9 @@ public partial class ListeModulu : ModulKontrolu
         gridView.AppearancePrint.Row.Font = new Font("Segoe UI", 8F);
         gridView.AppearancePrint.Row.TextOptions.WordWrap = WordWrap.Wrap;
 
+        // Ferah tablo görünümü; durum gibi sütunlar renkli rozet olarak çizilir.
+        ModernGorunum.Tablo(gridView, RozetRengi);
+
         // Satır numarası aynı kalsa da (ör. arama sonrası 0. satırda başka kayıt) seçili kayıt değişirse tetiklenir.
         gridView.FocusedRowObjectChanged += (_, _) => SecimDegisti();
     }
@@ -75,7 +78,10 @@ public partial class ListeModulu : ModulKontrolu
     /// <summary>Veritabanında olmayan, hesaplanarak gösterilen sütunların değeri.</summary>
     protected virtual object? HesaplananDeger(object satir, string alan) => null;
 
-    /// <summary>Satırın rengini belirler (ör. arızalı ekipman kırmızı).</summary>
+    /// <summary>Enum olmayan bir hücrenin rozet rengi (ör. bakım planında "12 gün gecikti"); rozet yoksa null.</summary>
+    protected virtual Color? RozetRengi(object satir, string alan) => null;
+
+    /// <summary>Satırın görünümünü belirler (ör. kapanmış kayıt gri).</summary>
     protected virtual void SatirStili(object satir, RowStyleEventArgs e) { }
 
     /// <summary>Tabloda seçili satır değişince çağrılır (ör. düğmeleri seçili kayda göre açıp kapatmak için).</summary>
@@ -84,6 +90,9 @@ public partial class ListeModulu : ModulKontrolu
     /// <summary>Kayıtlar silinebilir mi? Silinmemesi gereken kayıtlarda (ör. arıza geçmişi) Sil düğmesi gizlenir.</summary>
     protected virtual bool SilinebilirMi => true;
 
+    /// <summary>Ekranda Yeni / Düzenle / Sil işlemleri var mı (ör. risk ve tahmin kayıtları elle eklenmez).</summary>
+    protected virtual bool KayitIslemleriVar => true;
+
     /// <summary>Sil düğmesine basınca sorulan onay sorusu.</summary>
     protected virtual string SilmeSorusu(BaseEntity kayit) => $"\"{kayit}\" kaydı silinsin mi?";
 
@@ -91,9 +100,13 @@ public partial class ListeModulu : ModulKontrolu
 
     public override async Task YukleAsync()
     {
-        // Yetkisi olmayan kullanıcı Yeni / Düzenle / Sil düğmelerini görmez.
-        grpKayit.Visible = Oturum.YetkiliMi(DuzenlemeYetkisi);
-        btnSil.Visibility = SilinebilirMi ? BarItemVisibility.Always : BarItemVisibility.Never;
+        // Yetkisi olmayan kullanıcı Yeni / Düzenle / Sil düğmelerini görmez. Sade şerit grup gizlemeyi
+        // her zaman yansıtmadığı için düğmeler de tek tek gizlenir.
+        bool kayitIslemleri = KayitIslemleriVar && Oturum.YetkiliMi(DuzenlemeYetkisi);
+        grpKayit.Visible = kayitIslemleri;
+        btnEkle.Visibility = kayitIslemleri ? BarItemVisibility.Always : BarItemVisibility.Never;
+        btnDuzenle.Visibility = btnEkle.Visibility;
+        btnSil.Visibility = kayitIslemleri && SilinebilirMi ? BarItemVisibility.Always : BarItemVisibility.Never;
         await VerileriYenileAsync();
         _yuklendi = true;
     }
@@ -122,7 +135,10 @@ public partial class ListeModulu : ModulKontrolu
 
         gridControl.DataSource = liste;
         if (ilkYukleme)
+        {
             gridView.BestFitColumns();
+            RozetSutunlariniGenislet();
+        }
 
         if (secilecekId.HasValue)
             KaydiSec(secilecekId.Value);
@@ -401,6 +417,19 @@ public partial class ListeModulu : ModulKontrolu
         // Enum değerleri tabloda Türkçe adlarıyla görünür (Arizali → Arızalı).
         if (e.Value is Enum deger)
             e.DisplayText = deger.GorunenAd();
+    }
+
+    /// <summary>Rozetli sütunlar, rozetin kenar boşluğu sığsın diye biraz genişletilir.</summary>
+    private void RozetSutunlariniGenislet()
+    {
+        if (gridView.RowCount == 0 || gridView.GetRow(gridView.GetVisibleRowHandle(0)) is not { } ilk)
+            return;
+        foreach (DevExpress.XtraGrid.Columns.GridColumn sutun in gridView.VisibleColumns)
+        {
+            var deger = gridView.GetRowCellValue(gridView.GetVisibleRowHandle(0), sutun);
+            if ((deger is Enum e && ModernGorunum.EnumRengi(e) != null) || RozetRengi(ilk, sutun.FieldName) != null)
+                sutun.Width += 18;
+        }
     }
 
     private void gridView_CustomUnboundColumnData(object? sender, CustomColumnDataEventArgs e)

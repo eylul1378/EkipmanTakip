@@ -1,5 +1,6 @@
 using DevExpress.XtraEditors;
 using EkipmanTakip.Business.Guvenlik;
+using EkipmanTakip.WinUI.Altyapi;
 
 namespace EkipmanTakip.WinUI.Moduller;
 
@@ -16,4 +17,11 @@ public class ModulKontrolu : XtraUserControl
     public virtual Task YukleAsync() => Task.CompletedTask;
 
     protected static Oturum Oturum => Oturum.Ornek;
+
+    /// <summary>Ekran açılırken şerit, tablo ve panellere ortak modern görünüm uygulanır.</summary>
+    protected override void OnLoad(EventArgs e)
+    {
+        ModernGorunum.Uygula(this);
+        base.OnLoad(e);
+    }
 }

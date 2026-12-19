@@ -83,18 +83,11 @@ public class EkipmanlarModulu : ListeModulu
         SayiSutunuEkle(nameof(Ekipman.AlimBedeli), "Alım Bedeli", "c0");
     }
 
-    /// <summary>Arızalı ekipman kırmızı, bakımdaki turuncu, hizmet dışı gri görünür.</summary>
+    /// <summary>Hizmet dışı ekipman soluk görünür (durumu ayrıca "Durum" sütununda renkli rozetle gösterilir).</summary>
     protected override void SatirStili(object satir, RowStyleEventArgs e)
     {
-        if (satir is not Ekipman ekipman)
-            return;
-        e.Appearance.ForeColor = ekipman.Durum switch
-        {
-            EkipmanDurumu.Arizali => DXSkinColors.ForeColors.Critical,
-            EkipmanDurumu.Bakimda => DXSkinColors.ForeColors.Warning,
-            EkipmanDurumu.HizmetDisi => DXSkinColors.ForeColors.DisabledText,
-            _ => e.Appearance.ForeColor,
-        };
+        if (satir is Ekipman { Durum: EkipmanDurumu.HizmetDisi })
+            e.Appearance.ForeColor = DXSkinColors.ForeColors.DisabledText;
     }
 
     protected override async Task<KayitFormu?> FormOlusturAsync(BaseEntity? secili)

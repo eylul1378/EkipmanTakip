@@ -131,24 +131,11 @@ public class ArizaKayitlariModulu : ListeModulu
         return $"{(int)sure.TotalDays} gün {sure.Hours} sa";
     }
 
-    /// <summary>Acil ve yüksek öncelikli arızalar kırmızı, parça bekleyenler turuncu, kapanmışlar gri görünür.</summary>
+    /// <summary>Kapanmış arızalar soluk görünür; öncelik ve durum renkli rozetlerle gösterilir.</summary>
     protected override void SatirStili(object satir, RowStyleEventArgs e)
     {
-        if (satir is not ArizaKaydi a)
-            return;
-
-        if (a.KapaliMi)
-        {
+        if (satir is ArizaKaydi { KapaliMi: true })
             e.Appearance.ForeColor = DXSkinColors.ForeColors.DisabledText;
-        }
-        else if (a.Oncelik is OncelikSeviyesi.Acil or OncelikSeviyesi.Yuksek)
-        {
-            e.Appearance.ForeColor = DXSkinColors.ForeColors.Critical;
-        }
-        else if (a.Durum == ArizaDurumu.ParcaBekleniyor)
-        {
-            e.Appearance.ForeColor = DXSkinColors.ForeColors.Warning;
-        }
     }
 
     /// <summary>İş akışı düğmeleri sadece açık bir arıza seçiliyken kullanılabilir.</summary>

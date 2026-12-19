@@ -109,15 +109,14 @@ public class BakimPlanlariModulu : ListeModulu
         _ => $"{-p.GecikmeGun} gün kaldı",
     };
 
-    /// <summary>Geciken plan kırmızı, 7 gün içinde yapılacak olan turuncu görünür.</summary>
-    protected override void SatirStili(object satir, RowStyleEventArgs e)
+    /// <summary>"Durum" sütunu rozet olur: geciken plan kırmızı, 7 gün içinde yapılacak turuncu, diğerleri yeşil.</summary>
+    protected override Color? RozetRengi(object satir, string alan)
     {
-        if (satir is not BakimPlani p)
-            return;
+        if (satir is not BakimPlani p || alan != "Kalan")
+            return null;
         if (p.GeciktiMi)
-            e.Appearance.ForeColor = DXSkinColors.ForeColors.Critical;
-        else if (p.GecikmeGun >= -7)
-            e.Appearance.ForeColor = DXSkinColors.ForeColors.Warning;
+            return ModernGorunum.KirmiziRenk;
+        return p.GecikmeGun >= -7 ? ModernGorunum.TuruncuRenk : ModernGorunum.YesilRenk;
     }
 
     protected override async Task<KayitFormu?> FormOlusturAsync(BaseEntity? secili)
