@@ -72,8 +72,8 @@ internal static class Program
             LeftFooter = "YMH219 · Nesne Tabanlı Programlama",
             RightFooter = "Yükleniyor...",
             LoadingIndicatorType = FluentLoadingIndicatorType.Dots,
-            OpacityColor = Color.FromArgb(0, 90, 158),
-            Opacity = 240, // 0-255: arkadaki pencereler görünmesin
+            OpacityColor = TemaYoneticisi.MenuRengi, // üst çubuk ve sol menüyle aynı mavi
+            Opacity = 255, // tamamen opak: arkadaki pencereler görünmesin
         };
         secenekler.LogoImageOptions.SvgImage = Ikonlar.Logo();
         secenekler.LogoImageOptions.SvgImageSize = new Size(80, 80);

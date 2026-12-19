@@ -5,7 +5,9 @@ using DevExpress.Utils;
 using DevExpress.XtraCharts;
 using DevExpress.XtraPrinting;
 using DevExpress.XtraReports.UI;
+using DevExpress.XtraPrinting.Drawing;
 using EkipmanTakip.Business.Guvenlik;
+using EkipmanTakip.WinUI.Altyapi;
 
 namespace EkipmanTakip.WinUI.Raporlar;
 
@@ -68,12 +70,21 @@ public abstract class RaporBase : XtraReport
 
     private void BaslikOlustur(ref float y)
     {
-        _ust.Controls.Add(Etiket("EKİPMAN TAKİP SİSTEMİ", 0, y, Genislik / 2, 18, 8, true, AnaRenk));
+        // Solda programın logosu, yanında program adı ve rapor adı.
+        const float logo = 54, bosluk = 64;
+        if (Ikonlar.Logo() is { } svg)
+            _ust.Controls.Add(new XRPictureBox
+            {
+                BoundsF = new RectangleF(0, y + 1, logo, logo),
+                ImageSource = new ImageSource(svg),
+                Sizing = ImageSizeMode.ZoomImage,
+            });
+        _ust.Controls.Add(Etiket("EKİPMAN TAKİP SİSTEMİ", bosluk, y, Genislik / 2 - bosluk, 18, 8, true, AnaRenk));
         _ust.Controls.Add(Etiket($"Oluşturma: {DateTime.Now:dd.MM.yyyy HH:mm}", Genislik / 2, y, Genislik / 2, 18, 8,
                                  renk: Color.Gray, hizalama: TextAlignment.MiddleRight));
         y += 20;
-        _ust.Controls.Add(Etiket(RaporAdi, 0, y, Genislik, 34, 18, true, AnaRenk));
-        y += 36;
+        _ust.Controls.Add(Etiket(RaporAdi, bosluk, y, Genislik - bosluk, 34, 18, true, AnaRenk));
+        y += 38;
         if (!string.IsNullOrEmpty(AltBaslik))
         {
             _ust.Controls.Add(Etiket(AltBaslik, 0, y, Genislik, 20, 10, renk: Color.DimGray));
