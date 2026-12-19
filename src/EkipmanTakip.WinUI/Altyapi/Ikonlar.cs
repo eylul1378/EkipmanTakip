@@ -40,6 +40,18 @@ internal static class Ikonlar
     public const string Asistan = "svgimages/icon builder/actions_comment.svg";
     public const string Hesapla = "svgimages/spreadsheet/calculatesheet.svg";
 
+    private static SvgImage? _logo;
+
+    /// <summary>Programın kendi logosu (Kaynaklar/logo.svg, exe'nin içine gömülü).</summary>
+    public static SvgImage? Logo()
+    {
+        if (_logo != null)
+            return _logo;
+        using var akis = typeof(Ikonlar).Assembly.GetManifestResourceStream("EkipmanTakip.WinUI.Kaynaklar.logo.svg");
+        _logo = akis == null ? null : SvgImage.FromStream(akis);
+        return _logo;
+    }
+
     /// <summary>İkonu bulamazsa null döner (ikon eksikliği programı durdurmasın).</summary>
     public static SvgImage? Getir(string yol)
     {

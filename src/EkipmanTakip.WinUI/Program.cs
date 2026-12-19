@@ -75,7 +75,7 @@ internal static class Program
             OpacityColor = Color.FromArgb(0, 90, 158),
             Opacity = 240, // 0-255: arkadaki pencereler görünmesin
         };
-        secenekler.LogoImageOptions.SvgImage = Ikonlar.Getir(Ikonlar.Ekipman);
+        secenekler.LogoImageOptions.SvgImage = Ikonlar.Logo();
         secenekler.LogoImageOptions.SvgImageSize = new Size(80, 80);
         SplashScreenManager.ShowFluentSplashScreen(secenekler, useFadeIn: true, useFadeOut: true);
 

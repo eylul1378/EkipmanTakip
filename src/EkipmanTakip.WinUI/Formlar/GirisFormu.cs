@@ -22,8 +22,9 @@ public partial class GirisFormu : XtraForm
     public GirisFormu()
     {
         InitializeComponent();
-        svgLogo.SvgImage = Ikonlar.Getir(Ikonlar.Ekipman);
-        IconOptions.SvgImage = Ikonlar.Getir(Ikonlar.Kilit);
+        svgLogo.SvgImage = Ikonlar.Logo();
+        IconOptions.SvgImage = Ikonlar.Logo();
+        ModernGorunum.BirincilDugme(btnGiris);
     }
 
     private void GirisFormu_Load(object? sender, EventArgs e)
