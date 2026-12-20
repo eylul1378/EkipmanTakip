@@ -58,14 +58,17 @@ public class EkipmanServisi : ServisBase<Ekipman>
 
     protected override async Task EklemeKontrolleriAsync(Ekipman e)
     {
-        if (await Repo.VarMiAsync(x => x.Kod == e.Kod))
+        if (await Repo.VarMiAsync(x => x.Kod == e.Kod && x.AktifMi))
             throw new DogrulamaHatasi($"'{e.Kod}' kodlu bir ekipman zaten kayıtlı.");
+        // Silinen ekipmanın arıza ve bakım geçmişi saklandığı için kodu yeni bir ekipmana verilemez.
+        if (await Repo.VarMiAsync(x => x.Kod == e.Kod))
+            throw new DogrulamaHatasi($"'{e.Kod}' kodu daha önce silinmiş bir ekipmanda kullanıldı. Lütfen başka bir kod verin.");
     }
 
     protected override async Task GuncellemeKontrolleriAsync(Ekipman e)
     {
         if (await Repo.VarMiAsync(x => x.Id != e.Id && x.Kod == e.Kod))
-            throw new DogrulamaHatasi($"'{e.Kod}' kodu başka bir ekipmanda kullanılıyor.");
+            throw new DogrulamaHatasi($"'{e.Kod}' kodu başka bir ekipmanda (silinmiş olanlar dahil) kullanılıyor.");
     }
 
     protected override async Task SilmeKontrolleriAsync(Ekipman e)

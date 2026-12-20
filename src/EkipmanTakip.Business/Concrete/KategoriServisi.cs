@@ -31,6 +31,25 @@ public class KategoriServisi : ServisBase<Kategori>
         k.Ad = k.Ad?.Trim() ?? string.Empty;
     }
 
+    /// <summary>
+    /// Aynı adda daha önce silinmiş bir kategori varsa yeni kayıt açılmaz, o kategori yeni bilgilerle geri getirilir
+    /// (kategori adı veritabanında benzersiz olduğu için).
+    /// </summary>
+    public override async Task<Kategori> EkleAsync(Kategori k)
+    {
+        Duzenle(k);
+        var silinmis = await Repo.GetirAsync(x => !x.AktifMi && x.Ad.ToLower() == k.Ad.ToLower());
+        if (silinmis == null)
+            return await base.EkleAsync(k);
+
+        k.Id = silinmis.Id;
+        k.OlusturmaTarihi = silinmis.OlusturmaTarihi;
+        k.AktifMi = true;
+        Dogrulayici.Dogrula(k);
+        await Repo.GuncelleAsync(k);
+        return k;
+    }
+
     protected override async Task EklemeKontrolleriAsync(Kategori k)
     {
         if (await Repo.VarMiAsync(x => x.Ad.ToLower() == k.Ad.ToLower()))

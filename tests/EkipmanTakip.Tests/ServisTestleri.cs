@@ -257,4 +257,41 @@ public class ServisTestleri
             Oturum.Ornek.Kapat();
         }
     }
+
+    [Fact]
+    public async Task SilinenKategori_AyniAdlaEklenince_GeriGelir()
+    {
+        var servis = new KategoriServisi(_db.ContextOlustur);
+        var ilk = await servis.EkleAsync(new Kategori { Ad = "Zz Silinip Geri Gelen", VarsayilanBakimPeriyoduGun = 30 });
+        await servis.SilAsync(ilk.Id);
+        Assert.DoesNotContain(await servis.TumunuGetirAsync(), k => k.Id == ilk.Id);
+
+        // Aynı ad (büyük/küçük harf farkıyla) tekrar eklenince yeni kayıt açılmaz, silinen kategori yeni bilgilerle geri gelir.
+        var tekrar = await servis.EkleAsync(new Kategori { Ad = "zz silinip geri gelen", VarsayilanBakimPeriyoduGun = 45 });
+        Assert.Equal(ilk.Id, tekrar.Id);
+        var kayit = (await servis.GetirAsync(ilk.Id))!;
+        Assert.True(kayit.AktifMi);
+        Assert.Equal(45, kayit.VarsayilanBakimPeriyoduGun);
+
+        // Kategori görünürken aynı adla ikinci kez eklenemez.
+        await Assert.ThrowsAsync<DogrulamaHatasi>(() => servis.EkleAsync(new Kategori { Ad = "Zz Silinip Geri Gelen", VarsayilanBakimPeriyoduGun = 30 }));
+    }
+
+    [Fact]
+    public async Task SilinenEkipmaninKodu_YeniEkipmanaVerilemez_AnlasilirMesajla()
+    {
+        var servis = new EkipmanServisi(_db.ContextOlustur);
+        var kategori = (await new KategoriServisi(_db.ContextOlustur).TumunuGetirAsync()).First();
+        var lokasyon = (await new LokasyonServisi(_db.ContextOlustur).TumunuGetirAsync()).First();
+        Ekipman Yeni() => new()
+        {
+            Kod = "TEST-KOD-SIL", Ad = "Kodu Silinecek", KategoriId = kategori.Id, LokasyonId = lokasyon.Id,
+            Kritiklik = KritiklikSeviyesi.Orta, AlimTarihi = DateTime.Today.AddYears(-1),
+        };
+        var ekipman = await servis.EkleAsync(Yeni());
+        await servis.SilAsync(ekipman.Id);
+
+        var hata = await Assert.ThrowsAsync<DogrulamaHatasi>(() => servis.EkleAsync(Yeni()));
+        Assert.Contains("silinmiş", hata.Message);
+    }
 }

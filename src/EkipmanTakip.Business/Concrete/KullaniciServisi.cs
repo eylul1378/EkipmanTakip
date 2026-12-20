@@ -78,8 +78,10 @@ public class KullaniciServisi : ServisBase<Kullanici>
     {
         if (string.IsNullOrEmpty(k.SifreHash))
             throw new DogrulamaHatasi("Yeni kullanıcı şifre ile birlikte kaydedilmelidir.");
-        if (await Repo.VarMiAsync(x => x.KullaniciAdi == k.KullaniciAdi))
+        if (await Repo.VarMiAsync(x => x.KullaniciAdi == k.KullaniciAdi && x.AktifMi))
             throw new DogrulamaHatasi($"'{k.KullaniciAdi}' kullanıcı adı alınmış.");
+        if (await Repo.VarMiAsync(x => x.KullaniciAdi == k.KullaniciAdi))
+            throw new DogrulamaHatasi($"'{k.KullaniciAdi}' kullanıcı adı pasifleştirilmiş bir kullanıcıya ait. Başka bir kullanıcı adı seçin.");
     }
 
     protected override async Task GuncellemeKontrolleriAsync(Kullanici k)
