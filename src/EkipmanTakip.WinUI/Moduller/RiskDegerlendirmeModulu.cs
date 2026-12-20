@@ -93,6 +93,12 @@ public class RiskDegerlendirmeModulu : ListeModulu
     protected override async Task<IList> VerileriGetirAsync()
     {
         _tumu = await _servis.SonDegerlendirmelerAsync();
+        // Yapay zeka tahmini henüz yazılmamış kayıt varsa (ör. program ilk kez kurulduğunda) önce tahminler yazılır.
+        if (_tumu.Any(r => r.YapayZekaTahmini == null))
+        {
+            await new ArizaTahminServisi().TahminleriGetirAsync();
+            _tumu = await _servis.SonDegerlendirmelerAsync();
+        }
         matris.Doldur(_tumu.Select(r => (r.Olasilik, r.Siddet)));
         return cmbSeviye.EditValue is RiskSeviyesi seviye
             ? _tumu.Where(r => r.RiskSeviyesi == seviye).ToList()
