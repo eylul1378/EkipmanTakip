@@ -104,7 +104,7 @@ public class BakimPlaniFormu : KayitFormu
     {
         _kayit.EkipmanId = cmbEkipman.EditValue as int? ?? 0;
         _kayit.Ad = txtAd.Text;
-        _kayit.BakimTuru = (BakimTuru)cmbTur.EditValue;
+        _kayit.BakimTuru = SeciliDeger<BakimTuru>(cmbTur, "Bakım türü");
         _kayit.PeriyotGun = (int)spnPeriyot.Value;
         _kayit.SonBakimTarihi = (dtSonBakim.EditValue as DateTime?)?.Date;
         _kayit.SonrakiBakimTarihi = dtSonraki.DateTime.Date;

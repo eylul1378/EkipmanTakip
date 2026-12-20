@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using DevExpress.XtraEditors;
 using DevExpress.XtraLayout;
+using EkipmanTakip.Business.Dogrulama;
 using EkipmanTakip.WinUI.Altyapi;
 
 namespace EkipmanTakip.WinUI.Formlar;
@@ -43,6 +44,44 @@ public partial class KayitFormu : XtraForm
         return editor;
     }
 
+    /// <summary>Alt çubuğun soluna, Kaydet / İptal'den ayrı bir düğme ekler (ör. "Bağlantıyı Dene").</summary>
+    protected SimpleButton SolDugmeEkle(string metin, int genislik = 150)
+    {
+        var dugme = new SimpleButton
+        {
+            Text = metin,
+            Location = new Point(14, btnIptal.Top),
+            Size = new Size(genislik, btnIptal.Height),
+            Anchor = AnchorStyles.Top | AnchorStyles.Left,
+        };
+        pnlAlt.Controls.Add(dugme);
+        return dugme;
+    }
+
+    /// <summary>Etiketi olmayan, formun tamamı genişliğinde bir bilgi yazısı ekler (ör. açıklama veya sonuç).</summary>
+    protected LabelControl BilgiYazisiEkle(string metin, int yukseklik = 0)
+    {
+        var yazi = new LabelControl
+        {
+            Text = metin,
+            AllowHtmlString = true,
+            AutoSizeMode = LabelAutoSizeMode.Vertical,
+        };
+        yazi.Appearance.TextOptions.WordWrap = DevExpress.Utils.WordWrap.Wrap;
+        var oge = layoutKok.AddItem(string.Empty, yazi);
+        oge.TextVisible = false;
+        if (yukseklik > 0)
+        {
+            // Sonradan yazılacak uzun mesajlar için yer önceden ayrılır (pencere boyu değişmesin).
+            yazi.AutoSizeMode = LabelAutoSizeMode.None;
+            yazi.Appearance.TextOptions.VAlignment = DevExpress.Utils.VertAlignment.Top;
+            oge.SizeConstraintsType = DevExpress.XtraLayout.SizeConstraintsType.Custom;
+            oge.MinSize = new Size(100, yukseklik);
+            oge.MaxSize = new Size(0, yukseklik);
+        }
+        return yazi;
+    }
+
     /// <summary>Tarih alanını tarih + saat girilecek şekilde ayarlar (ör. 14.12.2026 16:30).</summary>
     protected static void TarihSaatAyarla(DateEdit tarih)
     {
@@ -67,6 +106,13 @@ public partial class KayitFormu : XtraForm
         btnKaydet.Visible = false;
         btnIptal.Text = "Kapat";
     }
+
+    /// <summary>
+    /// Açılır listeden seçilen değeri verir. Liste boşaltılmışsa (Ctrl+Del ile) program hata vermez,
+    /// kullanıcıya "seçilmelidir" uyarısı gösterilir.
+    /// </summary>
+    protected static T SeciliDeger<T>(BaseEdit liste, string alanAdi) where T : struct, Enum
+        => liste.EditValue is T deger ? deger : throw new DogrulamaHatasi($"{alanAdi} seçilmelidir.");
 
     /// <summary>Boş bırakılan metin alanları veritabanına null olarak yazılır.</summary>
     protected static string? BosIseNull(string? metin)
@@ -96,6 +142,10 @@ public partial class KayitFormu : XtraForm
         {
             await KaydetAsync();
             DialogResult = DialogResult.OK;
+        }
+        catch (OperationCanceledException)
+        {
+            // Kullanıcı kaydetmekten vazgeçti (ör. onay sorusuna "Hayır" dedi); form açık kalır.
         }
         catch (Exception ex)
         {

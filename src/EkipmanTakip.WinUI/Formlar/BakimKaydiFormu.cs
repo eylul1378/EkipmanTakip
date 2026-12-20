@@ -171,7 +171,7 @@ public class BakimKaydiFormu : KayitFormu
     {
         _kayit.EkipmanId = cmbEkipman.EditValue as int? ?? 0;
         _kayit.BakimPlaniId = cmbPlan.EditValue as int?;
-        _kayit.BakimTuru = (BakimTuru)cmbTur.EditValue;
+        _kayit.BakimTuru = SeciliDeger<BakimTuru>(cmbTur, "Bakım türü");
         _kayit.BakimTarihi = dtTarih.DateTime;
         _kayit.TeknisyenId = cmbTeknisyen.EditValue as int? ?? 0;
         _kayit.YapilanIslemler = memoIslemler.Text;

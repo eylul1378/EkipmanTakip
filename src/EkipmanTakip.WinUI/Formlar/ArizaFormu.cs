@@ -120,7 +120,7 @@ public class ArizaFormu : KayitFormu
     {
         _kayit.EkipmanId = cmbEkipman.EditValue as int? ?? 0;
         _kayit.Baslik = txtBaslik.Text;
-        _kayit.Oncelik = (OncelikSeviyesi)cmbOncelik.EditValue;
+        _kayit.Oncelik = SeciliDeger<OncelikSeviyesi>(cmbOncelik, "Öncelik");
         _kayit.ArizaTarihi = dtTarih.DateTime;
         _kayit.Aciklama = BosIseNull(memoAciklama.Text);
 

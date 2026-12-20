@@ -139,8 +139,8 @@ public class EkipmanFormu : KayitFormu
         _kayit.AlimTarihi = dtAlim.DateTime.Date;
         _kayit.GarantiBitisTarihi = dtGaranti.EditValue as DateTime?;
         _kayit.AlimBedeli = spnBedel.Value;
-        _kayit.Kritiklik = (KritiklikSeviyesi)cmbKritiklik.EditValue;
-        _kayit.Durum = (EkipmanDurumu)cmbDurum.EditValue;
+        _kayit.Kritiklik = SeciliDeger<KritiklikSeviyesi>(cmbKritiklik, "Kritiklik");
+        _kayit.Durum = SeciliDeger<EkipmanDurumu>(cmbDurum, "Durum");
         _kayit.Notlar = BosIseNull(memoNotlar.Text);
 
         if (_kayit.Id == 0)
