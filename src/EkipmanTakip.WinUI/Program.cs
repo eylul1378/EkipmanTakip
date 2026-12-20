@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using DevExpress.XtraSplashScreen;
 using EkipmanTakip.Business.VeriTohumlama;
+using EkipmanTakip.DataAccess.Context;
 using EkipmanTakip.WinUI.Altyapi;
 using EkipmanTakip.WinUI.Formlar;
 
@@ -26,6 +27,12 @@ internal static class Program
         }
         else
         {
+            // Program bu bilgisayarda ilk kez çalışıyorsa (ayar dosyası yok) önce bağlantı bilgileri sorulur.
+            if (!VeritabaniAyarlari.AyarVarMi())
+            {
+                using var ilkAyar = new VeritabaniBaglantiFormu("Program bu bilgisayarda ilk kez çalışıyor.");
+                ilkAyar.ShowDialog();
+            }
             AcilisEkraniniGoster();
         }
 

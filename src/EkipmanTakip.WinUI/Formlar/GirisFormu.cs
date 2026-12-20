@@ -25,6 +25,41 @@ public partial class GirisFormu : XtraForm
         svgLogo.SvgImage = Ikonlar.Logo();
         IconOptions.SvgImage = Ikonlar.Logo();
         ModernGorunum.BirincilDugme(btnGiris);
+        AyarBaglantisiniEkle();
+    }
+
+    /// <summary>"Hatırla" kutusunun sağına, veritabanı bağlantı penceresini açan küçük bir bağlantı eklenir.</summary>
+    private void AyarBaglantisiniEkle()
+    {
+        var baglanti = new HyperlinkLabelControl
+        {
+            Name = "lnkVeritabani",
+            Text = "Veritabanı ayarları",
+            AutoSizeMode = LabelAutoSizeMode.None,
+            Location = new Point(txtSifre.Right - 150, chkHatirla.Top + 2),
+            Size = new Size(150, chkHatirla.Height),
+            Anchor = AnchorStyles.Top | AnchorStyles.Right,
+            TabStop = false,
+        };
+        baglanti.Appearance.TextOptions.HAlignment = DevExpress.Utils.HorzAlignment.Far;
+        baglanti.Click += (_, _) => BaglantiAyarlariniAc(null);
+        Controls.Add(baglanti);
+    }
+
+    /// <summary>
+    /// Veritabanı Bağlantısı penceresini açar. Bilgiler kaydedilirse veritabanı hazırlığı yeni bilgilerle
+    /// yeniden başlar. Pencere bir bağlantı hatası yüzünden açıldıysa kaydedince giriş kendiliğinden tekrar denenir.
+    /// </summary>
+    private void BaglantiAyarlariniAc(string? sorun)
+    {
+        using var form = new VeritabaniBaglantiFormu(sorun);
+        if (form.ShowDialog(this) != DialogResult.OK)
+            return;
+
+        VeritabaniHazirligi.YenidenBaslat();
+        lblHata.Text = string.Empty;
+        if (sorun != null)
+            BeginInvoke(() => btnGiris.PerformClick());
     }
 
     private void GirisFormu_Load(object? sender, EventArgs e)
@@ -75,6 +110,12 @@ public partial class GirisFormu : XtraForm
             TercihleriKaydet();
             DialogResult = DialogResult.OK;
             Close();
+        }
+        catch (Exception ex) when (HataYoneticisi.BaglantiHatasiMi(ex, out var sorun))
+        {
+            // Veritabanına bağlanılamadı: bilgiler düzeltilsin diye bağlantı penceresi açılır.
+            MesgulModu(false);
+            BaglantiAyarlariniAc(sorun);
         }
         catch (Exception ex)
         {

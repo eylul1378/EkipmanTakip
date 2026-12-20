@@ -20,7 +20,18 @@ public static class VeritabaniHazirligi
         // Asistanın dil modeli de şimdiden belleğe alınır (ilk soru beklemesin). Hata olursa
         // asistan paneli açılınca durumu gösterir.
         _ = Task.Run(() => new AsistanServisi().HazirlaAsync());
+        VeritabaniniHazirla();
+    }
 
+    /// <summary>Bağlantı ayarları değişince hazırlık yeni bilgilerle baştan yapılır.</summary>
+    public static void YenidenBaslat()
+    {
+        _gorev = null;
+        VeritabaniniHazirla();
+    }
+
+    private static void VeritabaniniHazirla()
+    {
         _gorev ??= Task.Run(async () =>
         {
             await VeritabaniBaslatici.BaslatAsync();
@@ -62,7 +73,7 @@ public static class VeritabaniHazirligi
     /// <summary>Hazırlığın bitmesini bekler. Hata olursa bir sonraki denemede hazırlık baştan yapılır.</summary>
     public static async Task BekleAsync()
     {
-        Baslat();
+        VeritabaniniHazirla();
         try
         {
             await _gorev!;

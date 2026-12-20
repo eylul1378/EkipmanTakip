@@ -52,7 +52,7 @@ public class TestVeritabani : IAsyncLifetime
         await context.Database.EnsureDeletedAsync();
     }
 
-    private static string CozumKlasoru()
+    internal static string CozumKlasoru()
     {
         var klasor = new DirectoryInfo(AppContext.BaseDirectory);
         while (klasor != null && !klasor.GetFiles("EkipmanTakip.sln").Any())

@@ -1,3 +1,4 @@
+using EkipmanTakip.DataAccess.Context;
 using EkipmanTakip.Business.Dogrulama;
 using DevExpress.XtraEditors;
 using Npgsql;
@@ -49,7 +50,7 @@ internal static class HataYoneticisi
                 PostgresErrorCodes.UniqueViolation => "Bu bilgilere sahip bir kayıt zaten var.",
                 PostgresErrorCodes.ForeignKeyViolation => "Bu kayıt başka kayıtlarda kullanıldığı için işlem yapılamadı.",
                 PostgresErrorCodes.CheckViolation => "Girilen değerlerden biri izin verilen aralığın dışında.",
-                PostgresErrorCodes.InvalidPassword => "Veritabanı şifresi yanlış. appsettings.json dosyasını kontrol edin.",
+                PostgresErrorCodes.InvalidPassword => "Veritabanı şifresi yanlış. Giriş ekranındaki \"Veritabanı ayarları\" bağlantısından düzeltin.",
                 _ => null,
             };
             if (mesaj != null)
@@ -63,8 +64,8 @@ internal static class HataYoneticisi
         {
             Logla(hata);
             XtraMessageBox.Show(sahip,
-                "Veritabanına bağlanılamadı.\n\nPostgreSQL servisinin çalıştığından ve appsettings.json " +
-                "dosyasındaki bağlantı bilgilerinin doğru olduğundan emin olun.",
+                "Veritabanına bağlanılamadı.\n\nPostgreSQL servisinin çalıştığından ve giriş ekranındaki " +
+                "\"Veritabanı ayarları\" bölümündeki bilgilerin doğru olduğundan emin olun.",
                 "Bağlantı hatası", MessageBoxButtons.OK, MessageBoxIcon.Error);
             return;
         }
@@ -79,6 +80,24 @@ internal static class HataYoneticisi
         XtraMessageBox.Show(sahip,
             $"Beklenmeyen bir hata oluştu:\n{hata.Message}\n\nAyrıntılar hata kaydına yazıldı:\n{LogDosyasi}",
             "Hata", MessageBoxButtons.OK, MessageBoxIcon.Error);
+    }
+
+    /// <summary>
+    /// Hata veritabanına bağlanamamaktan mı kaynaklanıyor (sunucu kapalı, şifre yanlış, ayar yok)?
+    /// Öyleyse giriş ekranı Veritabanı Bağlantısı penceresini açar; açıklama <paramref name="sorun"/> ile verilir.
+    /// </summary>
+    public static bool BaglantiHatasiMi(Exception hata, out string sorun)
+    {
+        sorun = string.Empty;
+        if (Bul<FileNotFoundException>(hata) is { FileName: VeritabaniAyarlari.AyarDosyasi })
+            sorun = "Veritabanı bağlantı ayarı bulunamadı.";
+        else if (Bul<PostgresException>(hata) is { } pg)
+            sorun = pg.SqlState is PostgresErrorCodes.InvalidPassword or PostgresErrorCodes.InvalidAuthorizationSpecification
+                ? "Veritabanı kullanıcı adı veya şifresi yanlış."
+                : string.Empty;
+        else if (Bul<NpgsqlException>(hata) != null || Bul<System.Net.Sockets.SocketException>(hata) != null)
+            sorun = "Veritabanı sunucusuna bağlanılamadı.";
+        return sorun.Length > 0;
     }
 
     /// <summary>Hata zincirinde (InnerException) istenen türde bir hata arar.</summary>
