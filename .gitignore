@@ -483,3 +483,10 @@ $RECYCLE.BIN/
 
 # Veritabanı şifresi içeren yerel ayar dosyası
 src/EkipmanTakip.WinUI/appsettings.json
+
+# Kurulum paketi için yayın ayarı (şifre içermez)
+!src/EkipmanTakip.WinUI/Properties/PublishProfiles/Kurulum.pubxml
+
+# Kurulum projesinin ürettiği dosyalar (setup.exe ve .msi depoya konmaz, GitHub sürümüne eklenir)
+EkipmanTakip.Kurulum/Debug/
+EkipmanTakip.Kurulum/Release/

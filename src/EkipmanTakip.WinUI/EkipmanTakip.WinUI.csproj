@@ -15,13 +15,16 @@
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows</TargetFramework>
     <ApplicationIcon>Kaynaklar\logo.ico</ApplicationIcon>
+    <!-- Sadece Türkçe dil dosyaları alınır (diğer dillerin kaynakları kurulum paketini büyütmesin). -->
+    <SatelliteResourceLanguages>tr</SatelliteResourceLanguages>
     <Nullable>enable</Nullable>
     <UseWindowsForms>true</UseWindowsForms>
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
 
   <ItemGroup>
-    <None Update="appsettings.json" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Şifre içerdiği için ayar dosyası kurulum paketine (yayına) konmaz; kurulan programda bilgiler Veritabanı Bağlantısı penceresinden girilir. -->
+    <None Update="appsettings.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Never" />
     <EmbeddedResource Include="Kaynaklar\logo.svg" />
     <Using Include="System.IO" />
   </ItemGroup>
