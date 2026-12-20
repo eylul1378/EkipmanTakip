@@ -147,32 +147,65 @@ Her kullanıcı üst çubukta adına tıklayıp **Şifremi Değiştir** ile kend
 | `EkipmanTakip.DataAccess` | Veritabanı erişimi (DbContext, Repository) |
 | `EkipmanTakip.Business` | İş kuralları, risk hesaplama, yapay zeka |
 | `EkipmanTakip.WinUI` | DevExpress arayüzü |
+| `EkipmanTakip.Tests` | Birim ve entegrasyon testleri (xUnit) |
+| `EkipmanTakip.Kurulum` | Kurulum paketi (setup.exe) projesi |
 
 Ayrıntılı tasarım için: [docs/TASARIM.md](docs/TASARIM.md)
 
 ## Kurulum
 
-### Gereksinimler
+### Kurulum paketi ile (setup.exe)
+
+Bilgisayarda yalnızca **PostgreSQL 17** kurulu olmalıdır. .NET ve DevExpress dosyaları pakete dahildir.
+
+1. `setup.exe` çalıştırılır; Türkçe kurulum sihirbazı programı `C:\Program Files\Ekipman Takip Sistemi`
+   klasörüne kurar, masaüstüne ve Başlat menüsüne **Ekipman Takip Sistemi** kısayolunu ekler.
+2. Program ilk açıldığında **Veritabanı Bağlantısı** penceresi çıkar. PostgreSQL kurulurken belirlenen
+   şifre yazılır, istenirse **Bağlantıyı Dene** ile kontrol edilip **Kaydet**'e basılır.
+3. Veritabanı yoksa program onu kendisi oluşturur ve örnek verileri yükler; ardından giriş ekranı açılır.
+
+Bağlantı bilgileri kullanıcının kendi klasörüne (`%APPDATA%\EkipmanTakip\appsettings.json`) kaydedilir.
+Sonradan değiştirmek için giriş ekranındaki **Veritabanı ayarları** bağlantısı kullanılır; veritabanına
+ulaşılamadığında da aynı pencere kendiliğinden açılır. Program, Windows'un **Uygulamalar** ayarından kaldırılır.
+
+| Kurulum sihirbazı | Kurulum tamamlandı | İlk açılış |
+|---|---|---|
+| ![Kurulum sihirbazı](docs/ekran-goruntuleri/28-kurulum-sihirbazi.png) | ![Kurulum tamamlandı](docs/ekran-goruntuleri/29-kurulum-tamamlandi.png) | ![Veritabanı bağlantısı](docs/ekran-goruntuleri/30-veritabani-baglantisi.png) |
+
+#### Kurulum paketini üretmek
+
+Visual Studio'ya **Microsoft Visual Studio Installer Projects 2022** eklentisi kurulur ve çözümdeki
+`EkipmanTakip.Kurulum` projesi **Release** ayarında derlenir (Çözüm Gezgini'nde projeye sağ tık → Derle).
+Komut satırından:
+
+```powershell
+& "C:\Program Files\Microsoft Visual Studio\18\Community\Common7\IDE\devenv.com" EkipmanTakip.sln /Build "Release|Any CPU" /Project EkipmanTakip.Kurulum
+```
+
+Proje, programı `Properties\PublishProfiles\Kurulum.pubxml` ayarıyla (.NET dahil, 64 bit) yayımlayıp pakete
+koyar. Sonuç `EkipmanTakip.Kurulum\Release\` klasöründe `setup.exe` ve `EkipmanTakipKurulum.msi` olarak oluşur.
+`appsettings.json` şifre içerdiği için pakete konmaz.
+
+### Kaynak koddan çalıştırma
+
+#### Gereksinimler
 
 - Visual Studio 2022 / 2026 (.NET 10 SDK)
 - DevExpress WinForms 26.1
 - PostgreSQL 17
 - Ollama ve `gemma3:4b` modeli (sadece asistan için; olmadan da program çalışır)
 
-### Veritabanı ayarı
+#### Veritabanı ayarı
 
-1. `src/EkipmanTakip.WinUI/appsettings.example.json` dosyasını aynı klasöre `appsettings.json` adıyla kopyalayın.
-2. İçindeki `Password=SIFRENIZI_YAZIN` kısmına kendi PostgreSQL şifrenizi yazın.
-   (`appsettings.json` şifre içerdiği için GitHub'a gönderilmez.)
-3. Tabloları oluşturmak için:
+Program ilk çalıştırıldığında yukarıdaki **Veritabanı Bağlantısı** penceresi açılır; bilgileri oraya yazmak yeterlidir.
+Tablolar ilk açılışta otomatik oluşturulur.
 
-```powershell
-dotnet tool install -g dotnet-ef
-dotnet ef database update --project src/EkipmanTakip.DataAccess
-```
+İstenirse ayar elle de verilebilir: `src/EkipmanTakip.WinUI/appsettings.example.json` dosyası aynı klasöre
+`appsettings.json` adıyla kopyalanır ve `Password=SIFRENIZI_YAZIN` kısmına PostgreSQL şifresi yazılır
+(`appsettings.json` şifre içerdiği için GitHub'a gönderilmez).
 
-Uygulama ilk açıldığında veritabanı boşsa örnek veriler (9 kategori, 154 ekipman, 10 lokasyon,
-339 bakım planı ve son 2 yılın yaklaşık 2000 arıza ve 1900 bakım kaydı) otomatik yüklenir.
+Veritabanı boşsa örnek veriler (9 kategori, 154 ekipman, 10 lokasyon, 339 bakım planı ve son 2 yılın
+yaklaşık 2000 arıza ve 1900 bakım kaydı) otomatik yüklenir.
 
 Örnek verileri baştan yüklemek için (elle girilen tüm kayıtlar silinir):
 
