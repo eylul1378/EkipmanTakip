@@ -1,5 +1,4 @@
 using System.Collections;
-using System.Diagnostics;
 using System.Globalization;
 using DevExpress.Data;
 using DevExpress.Utils;
@@ -393,21 +392,7 @@ public partial class ListeModulu : ModulKontrolu
         if (pencere.ShowDialog(FindForm()) != DialogResult.OK)
             return;
 
-        try
-        {
-            aktar(pencere.FileName);
-        }
-        catch (IOException)
-        {
-            XtraMessageBox.Show(FindForm(), "Dosya kaydedilemedi. Dosya başka bir programda açık olabilir.",
-                                "Dışa Aktar", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-            return;
-        }
-
-        var cevap = XtraMessageBox.Show(FindForm(), "Dosya kaydedildi. Şimdi açılsın mı?", "Dışa Aktar",
-                                        MessageBoxButtons.YesNo, MessageBoxIcon.Information);
-        if (cevap == DialogResult.Yes)
-            Process.Start(new ProcessStartInfo(pencere.FileName) { UseShellExecute = true });
+        DosyaYardimcisi.KaydetVeSor(FindForm(), pencere.FileName, aktar, "Dışa Aktar");
     }
 
     // ---- Tablo olayları ----

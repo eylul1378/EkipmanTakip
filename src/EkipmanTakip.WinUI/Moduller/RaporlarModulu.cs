@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using DevExpress.XtraBars;
 using DevExpress.XtraBars.Navigation;
 using DevExpress.XtraBars.Ribbon;
@@ -249,20 +248,8 @@ public class RaporlarModulu : ModulKontrolu
         if (pencere.ShowDialog(FindForm()) != DialogResult.OK)
             return;
 
-        try
-        {
-            _rapor.ExportToPdf(pencere.FileName);
-        }
-        catch (IOException)
-        {
-            XtraMessageBox.Show(FindForm(), "PDF kaydedilemedi. Dosya başka bir programda açık olabilir.",
-                                "PDF'e Aktar", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-            return;
-        }
-
-        if (XtraMessageBox.Show(FindForm(), "PDF kaydedildi. Şimdi açılsın mı?", "PDF'e Aktar",
-                                MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes)
-            Process.Start(new ProcessStartInfo(pencere.FileName) { UseShellExecute = true });
+        var rapor = _rapor;
+        DosyaYardimcisi.KaydetVeSor(FindForm(), pencere.FileName, dosya => rapor.ExportToPdf(dosya), "PDF'e Aktar");
     }
 
     private void Yazdir()
