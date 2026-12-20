@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Diagnostics.CodeAnalysis;
 using System.Drawing.Drawing2D;
 using DevExpress.LookAndFeel;
 using DevExpress.Utils;
@@ -30,6 +31,7 @@ public class KartPanel : XtraUserControl
 
     /// <summary>Kartın başlığı (GroupControl.Text gibi kullanılır).</summary>
     [Browsable(true), EditorBrowsable(EditorBrowsableState.Always), DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
+    [AllowNull]
     public override string Text
     {
         get => _baslik;
