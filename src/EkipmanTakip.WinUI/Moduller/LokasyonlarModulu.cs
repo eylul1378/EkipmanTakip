@@ -14,6 +14,8 @@ public class LokasyonlarModulu : ListeModulu
     private readonly LokasyonServisi _servis = new();
     private Dictionary<int, int> _ekipmanSayilari = new();
 
+    public LokasyonlarModulu() => btnEkle.Ad = "Yeni lokasyon";
+
     public override string Baslik => "Lokasyonlar";
 
     protected override async Task<IList> VerileriGetirAsync()

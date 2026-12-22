@@ -24,16 +24,15 @@ public class KullanicilarModulu : ListeModulu
 
     public KullanicilarModulu()
     {
-        btnEkle.Caption = "Yeni Kullanıcı";
+        btnEkle.Ad = "Yeni kullanıcı";
         // Kullanıcılar silinmez, pasifleştirilir: giriş yapamaz ama geçmiş kayıtlarında adı kalır.
-        btnSil.Caption = "Pasifleştir";
-        btnSil.ImageOptions.SvgImage = Ikonlar.Getir(Ikonlar.Kilit);
+        btnSil.Ad = "Pasifleştir";
+        btnSil.Ikon = Ikonlar.Iptal;
 
         EnumYardimcisi.Doldur<KullaniciRolu>(cmbRol.Properties.Items);
         FiltreEkle(cmbRol, "Tüm roller", 170);
 
-        var grpSifre = GrupEkle("Şifre");
-        DugmeEkle(grpSifre, "Şifre Sıfırla", Ikonlar.Kilit, SifreSifirlaAsync);
+        DugmeEkle("Şifre sıfırla", Ikonlar.Kilit, SifreSifirlaAsync);
     }
 
     public override string Baslik => "Kullanıcılar";
@@ -65,7 +64,7 @@ public class KullanicilarModulu : ListeModulu
 
     /// <summary>Kendi hesabı seçiliyken Pasifleştir düğmesi kapalı olur.</summary>
     protected override void SecimDegisti()
-        => btnSil.Enabled = SeciliKayit is { } k && k.Id != Oturum.Ornek.Kullanici?.Id;
+        => btnSil.Etkin = SeciliKayit is { } k && k.Id != Oturum.Ornek.Kullanici?.Id;
 
     protected override async Task<KayitFormu?> FormOlusturAsync(BaseEntity? secili)
     {

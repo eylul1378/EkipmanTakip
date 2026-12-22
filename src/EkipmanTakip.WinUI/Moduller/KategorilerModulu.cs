@@ -14,6 +14,8 @@ public class KategorilerModulu : ListeModulu
     private readonly KategoriServisi _servis = new();
     private Dictionary<int, int> _ekipmanSayilari = new();
 
+    public KategorilerModulu() => btnEkle.Ad = "Yeni kategori";
+
     public override string Baslik => "Kategoriler";
 
     protected override async Task<IList> VerileriGetirAsync()

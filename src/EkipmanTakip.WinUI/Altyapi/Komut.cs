@@ -4,7 +4,7 @@ namespace EkipmanTakip.WinUI.Altyapi;
 public enum KomutTuru
 {
     Normal,
-    /// <summary>Ekranın ana işlemi: mavi dolu düğme.</summary>
+    /// <summary>Ekranın ana işlemi: dolu renkli düğme.</summary>
     Birincil,
     /// <summary>Sadece simge (adı ipucu olarak görünür).</summary>
     Simge,
