@@ -2,7 +2,6 @@ using System.Collections;
 using DevExpress.Data;
 using DevExpress.LookAndFeel;
 using DevExpress.Utils;
-using DevExpress.XtraBars;
 using DevExpress.XtraEditors;
 using DevExpress.XtraEditors.Controls;
 using DevExpress.XtraGrid.Views.Grid;
@@ -19,7 +18,7 @@ namespace EkipmanTakip.WinUI.Moduller;
 
 /// <summary>
 /// Periyodik bakım planları. İki görünüm vardır: liste (geciken kırmızı, 7 gün içindeki turuncu)
-/// ve takvim (önümüzdeki 6 ayın bakımları ay görünümünde). "Bakım Yapıldı" ile seçili planın bakımı
+/// ve takvim (önümüzdeki 6 ayın bakımları ay görünümünde). "Bakım yapıldı" ile seçili planın bakımı
 /// kaydedilir ve sonraki bakım tarihi otomatik ileri alınır.
 /// </summary>
 public class BakimPlanlariModulu : ListeModulu
@@ -36,28 +35,26 @@ public class BakimPlanlariModulu : ListeModulu
     private List<BakimPlani> _planlar = new();
     private bool _takvimGuncel;
 
-    private readonly BarCheckItem btnTakvim;
+    private readonly Komut btnListe;
+    private readonly Komut btnTakvim;
 
     public BakimPlanlariModulu()
     {
-        btnEkle.Caption = "Yeni Plan";
+        btnEkle.Ad = "Yeni plan";
 
         cmbDonem.Properties.Items.Add(new ImageComboBoxItem("Gecikenler", 0));
         cmbDonem.Properties.Items.Add(new ImageComboBoxItem("7 gün içinde", 7));
         cmbDonem.Properties.Items.Add(new ImageComboBoxItem("30 gün içinde", 30));
         FiltreEkle(cmbDonem, "Tüm planlar", 190);
 
-        // Liste / Takvim düğmeleri "Görünüm" grubunda, Yenile'nin soluna eklenir.
-        var btnListe = GosterimDugmesi(0, "Liste", Ikonlar.Liste, true);
-        btnTakvim = GosterimDugmesi(1, "Takvim", Ikonlar.Takvim, false);
-        btnListe.CheckedChanged += (_, _) => GorunumuDegistir();
-        btnTakvim.CheckedChanged += (_, _) => GorunumuDegistir();
+        // Liste / Takvim geçişi başlıkta, diğer düğmelerin solunda durur.
+        btnListe = sayfaBasligi.Ekle(new Komut("Liste", Ikonlar.Liste, () => GorunumuDegistir(false)) { Secili = true }, 0);
+        btnTakvim = sayfaBasligi.Ekle(new Komut("Takvim", Ikonlar.Takvim, () => GorunumuDegistir(true)), 1);
 
-        var grpBakim = GrupEkle("Bakım");
-        DugmeEkle(grpBakim, "Bakım Yapıldı", Ikonlar.Cozuldu, BakimYapildiAsync);
+        DugmeEkle("Bakım yapıldı", Ikonlar.Cozuldu, BakimYapildiAsync, KomutTuru.Birincil);
     }
 
-    public override string Baslik => "Bakım Planları";
+    public override string Baslik => "Bakım planları";
 
     protected override Yetki DuzenlemeYetkisi => Yetki.BakimYonetimi;
 
@@ -138,26 +135,13 @@ public class BakimPlanlariModulu : ListeModulu
 
     // ---- Takvim ----
 
-    private BarCheckItem GosterimDugmesi(int sira, string baslik, string ikon, bool secili)
-    {
-        // Aynı GroupIndex'e sahip düğmelerden sadece biri seçili olabilir (Liste / Takvim).
-        var dugme = new BarCheckItem(ribbon.Manager, secili)
-        {
-            Caption = baslik,
-            GroupIndex = 1,
-            RibbonStyle = DevExpress.XtraBars.Ribbon.RibbonItemStyles.Large,
-        };
-        dugme.ImageOptions.SvgImage = Ikonlar.Getir(ikon);
-        grpGorunum.ItemLinks.Insert(sira, dugme);
-        return dugme;
-    }
-
     private void TakvimiHazirla()
     {
         _takvimVerisi = new SchedulerDataStorage();
         takvim = new SchedulerControl { Name = "takvim", Dock = DockStyle.Fill, Visible = false };
         takvim.DataStorage = _takvimVerisi;
         takvim.ActiveViewType = SchedulerViewType.Month;
+        takvim.MonthView.WeekCount = 4; // günlerin içinde bakımların adı da görünsün
         takvim.Start = DateTime.Today;
 
         // Takvim sadece gösterir: randevu sürükleme, ekleme, silme kapalı.
@@ -176,17 +160,18 @@ public class BakimPlanlariModulu : ListeModulu
             if (Oturum.YetkiliMi(DuzenlemeYetkisi) && _randevular.TryGetValue(e.Appointment, out var r))
                 await FormAcAsync(r.Plan);
         };
+        takvim.SelectionChanged += (_, _) => SecimYenilendi();
         takvim.PopupMenuShowing += (_, e) => e.Menu.Items.Clear();
 
-        // Renkler listeyle aynı: gecikmiş kırmızı, 7 gün içinde turuncu, ileri tarihli mavi.
+        // Renkler listeyle aynı: gecikmiş kırmızı, 7 gün içinde turuncu, ileri tarihli mor.
         takvim.AppointmentViewInfoCustomizing += (_, e) =>
         {
             if (!_randevular.TryGetValue(e.ViewInfo.Appointment, out var r))
                 return;
             e.ViewInfo.Appearance.BackColor =
-                r.Ilk && r.Plan.GeciktiMi ? DXSkinColors.FillColors.Danger
-                : r.Ilk && r.Plan.GecikmeGun >= -7 ? DXSkinColors.FillColors.Warning
-                : DXSkinColors.FillColors.Primary;
+                r.Ilk && r.Plan.GeciktiMi ? Renkler.Simdiki.Kirmizi
+                : r.Ilk && r.Plan.GecikmeGun >= -7 ? Renkler.Simdiki.Turuncu
+                : Renkler.Simdiki.Vurgu;
         };
 
         gridControl.Parent!.Controls.Add(takvim);
@@ -228,9 +213,18 @@ public class BakimPlanlariModulu : ListeModulu
         }
     }
 
-    private void GorunumuDegistir()
+    /// <summary>Bakım takvimi istenerek açıldıysa (ör. gösterge ekranındaki "Takvim" bağlantısı) takvim gösterilir.</summary>
+    public override async Task HedefeGitAsync(EkranHedefi hedef)
     {
-        bool takvimde = btnTakvim.Checked;
+        if (hedef.Takvim)
+            GorunumuDegistir(true);
+        await base.HedefeGitAsync(hedef);
+    }
+
+    private void GorunumuDegistir(bool takvimde)
+    {
+        btnListe.Secili = !takvimde;
+        btnTakvim.Secili = takvimde;
         if (takvimde)
         {
             if (takvim == null)
@@ -241,5 +235,6 @@ public class BakimPlanlariModulu : ListeModulu
             takvim.Visible = takvimde;
         gridControl.Visible = !takvimde;
         aramaKutusu.Visible = !takvimde;
+        SecimYenilendi();
     }
 }

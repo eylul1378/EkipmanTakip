@@ -2,9 +2,9 @@ using System.Collections;
 using DevExpress.LookAndFeel;
 using DevExpress.Utils;
 using DevExpress.Utils.Layout;
-using DevExpress.XtraBars;
 using DevExpress.XtraCharts;
 using DevExpress.XtraEditors;
+using DevExpress.XtraGrid.Views.Base;
 using DevExpress.XtraEditors.Controls;
 using DevExpress.XtraEditors.Repository;
 using DevExpress.XtraGrid.Views.Grid;
@@ -30,14 +30,10 @@ public class YapayZekaModulu : ListeModulu
     private readonly ArizaTahminServisi _servis = new();
     private readonly ImageComboBoxEdit cmbSeviye = new() { Name = "cmbTahminSeviyesi" };
 
-    private readonly PanelControl pnlSag = new() { Dock = DockStyle.Right, Width = 410, BorderStyle = BorderStyles.NoBorder, Padding = new Padding(8, 0, 0, 0) };
-    private readonly KartPanel grpBasari = new() { Dock = DockStyle.Top, Height = 360, Text = "Model Başarısı" };
-    private readonly LabelControl lblIsabet = new() { Name = "lblIsabet" };
-    private readonly LabelControl lblIsabetAciklama = new();
-    private readonly LabelControl lblAuc = new() { Name = "lblAuc" };
-    private readonly LabelControl lblAucAciklama = new();
-    private readonly LabelControl lblDetay = new() { Name = "lblModelDetay" };
-    private readonly KartPanel grpOnem = new() { Dock = DockStyle.Fill, Text = "Modelin En Çok Dikkate Aldığı Bilgiler" };
+    private readonly PanelControl pnlSag = new() { Dock = DockStyle.Right, Width = TemaYoneticisi.Px(350), BorderStyle = BorderStyles.NoBorder, Padding = new Padding(TemaYoneticisi.Px(14), 0, 0, 0) };
+    private readonly HtmlKart basariKarti = new() { Name = "modelBasarisi", Dock = DockStyle.Fill };
+    private readonly PanelControl pnlBasari = new() { Dock = DockStyle.Top, Height = TemaYoneticisi.Px(300), BorderStyle = BorderStyles.NoBorder, Padding = new Padding(0, 0, 0, TemaYoneticisi.Px(14)) };
+    private readonly KartPanel grpOnem = new() { Dock = DockStyle.Fill, Text = "Modelin en çok dikkate aldığı bilgiler" };
     private readonly ChartControl grafikOnem = new() { Name = "grafikOzellikOnemi", Dock = DockStyle.Fill };
 
     public YapayZekaModulu()
@@ -46,22 +42,24 @@ public class YapayZekaModulu : ListeModulu
             cmbSeviye.Properties.Items.Add(new ImageComboBoxItem(seviye, seviye));
         FiltreEkle(cmbSeviye, "Tüm tahminler", 200);
 
-        var grpYz = GrupEkle("Yapay Zeka");
-        var btnEgit = new BarButtonItem(ribbon.Manager, "Modeli Yeniden Eğit") { RibbonStyle = DevExpress.XtraBars.Ribbon.RibbonItemStyles.Large };
-        btnEgit.ImageOptions.SvgImage = Ikonlar.Getir(Ikonlar.YapayZeka);
-        btnEgit.ItemClick += async (_, _) => await ModeliEgitAsync();
-        grpYz.ItemLinks.Add(btnEgit);
+        sayfaBasligi.Ekle(new Komut("Modeli yeniden eğit", Ikonlar.YapayZeka, ModeliEgitAsync, KomutTuru.Birincil));
 
-        BasariPaneliniHazirla();
+        pnlBasari.Controls.Add(basariKarti);
         OnemGrafiginiHazirla();
         pnlSag.Controls.Add(grpOnem);
-        pnlSag.Controls.Add(grpBasari);
+        pnlSag.Controls.Add(pnlBasari);
         Controls.Add(pnlSag);
         Controls.SetChildIndex(pnlSag, 1); // tablonun sağına, arama kutusunun altına
-
+        gridView.CustomDrawCell += OlasiligiCiz;
     }
 
-    public override string Baslik => "Yapay Zeka Tahmini";
+    private void OlasiligiCiz(object? sender, RowCellCustomDrawEventArgs e)
+    {
+        if (e.Column?.FieldName == nameof(ArizaTahmini.OlasilikYuzde) && gridView.GetRow(e.RowHandle) is ArizaTahmini t)
+            ModernGorunum.CubukCiz(e, t.Olasilik, ModernGorunum.SeviyeRengi(SeviyeKarsiligi(t.TahminSeviyesi)), $"%{t.OlasilikYuzde}");
+    }
+
+    public override string Baslik => "Yapay zeka tahmini";
 
     protected override Yetki DuzenlemeYetkisi => Yetki.YapayZeka;
 
@@ -88,12 +86,8 @@ public class YapayZekaModulu : ListeModulu
         SutunEkle("Ekipman.Ad", "Ekipman Adı").MinWidth = 150;
         SutunEkle("Ekipman.Kategori.Ad", "Kategori").MinWidth = 120;
 
-        // Olasılık 0-100 arası bir çubukla gösterilir.
-        var cubuk = new RepositoryItemProgressBar { Minimum = 0, Maximum = 100, ShowTitle = true, PercentView = true };
-        gridControl.RepositoryItems.Add(cubuk);
-        var olasilik = SutunEkle(nameof(ArizaTahmini.OlasilikYuzde), "Olasılık (30 gün)");
-        olasilik.ColumnEdit = cubuk;
-        olasilik.MinWidth = 150;
+        // Olasılık 0-100 arası bir çubukla gösterilir (bkz. OlasiligiCiz).
+        SutunEkle(nameof(ArizaTahmini.OlasilikYuzde), "Olasılık (30 gün)").MinWidth = 165;
 
         SutunEkle(nameof(ArizaTahmini.TahminSeviyesi), "Tahmin").MinWidth = 110;
         SutunEkle(nameof(ArizaTahmini.RiskSeviyesi), "FMEA").MinWidth = 80;
@@ -101,7 +95,7 @@ public class YapayZekaModulu : ListeModulu
         SayiSutunuEkle(nameof(ArizaTahmini.Son12AyAriza), "Son 12 Ay", "0 'arıza'").MinWidth = 90;
         SayiSutunuEkle(nameof(ArizaTahmini.BakimGecikmesi), "Gecikme", "0 'gün'").MinWidth = 80;
         SayiSutunuEkle(nameof(ArizaTahmini.BakimUyumu), "Uyum", "P0").MinWidth = 65;
-        SayiSutunuEkle(nameof(ArizaTahmini.Yas), "Yaş", "0.0 'yıl'").MinWidth = 70;
+        SadeceDosyada(SayiSutunuEkle(nameof(ArizaTahmini.Yas), "Yaş", "0.0 'yıl'")); // ekrana sığmıyor, dosyada yer alır
     }
 
     /// <summary>Tahmin seviyesi ("Çok yüksek", "Yüksek"...) risk ekranıyla aynı renklerde rozet olarak gösterilir.</summary>
@@ -145,51 +139,28 @@ public class YapayZekaModulu : ListeModulu
 
     // ---- Sağ panel ----
 
-    private void BasariPaneliniHazirla()
-    {
-        var tablo = new TablePanel { Dock = DockStyle.Fill, Padding = new Padding(6) };
-        tablo.Columns.Add(new TablePanelColumn(TablePanelEntityStyle.Relative, 1f));
-        tablo.Columns.Add(new TablePanelColumn(TablePanelEntityStyle.Relative, 1f));
-        tablo.Rows.Add(new TablePanelRow(TablePanelEntityStyle.Absolute, 56));
-        tablo.Rows.Add(new TablePanelRow(TablePanelEntityStyle.Absolute, 88));
-        tablo.Rows.Add(new TablePanelRow(TablePanelEntityStyle.Relative, 1f));
-
-        foreach (var buyuk in new[] { lblIsabet, lblAuc })
-        {
-            buyuk.Appearance.Font = new Font("Segoe UI Semibold", 22f);
-            buyuk.Appearance.ForeColor = DXSkinColors.ForeColors.Information;
-            buyuk.Dock = DockStyle.Fill;
-        }
-        foreach (var aciklama in new[] { lblIsabetAciklama, lblAucAciklama, lblDetay })
-        {
-            aciklama.AutoSizeMode = LabelAutoSizeMode.None;
-            aciklama.Dock = DockStyle.Fill;
-            aciklama.Appearance.TextOptions.WordWrap = WordWrap.Wrap;
-            aciklama.Appearance.TextOptions.VAlignment = VertAlignment.Top;
-            aciklama.Appearance.ForeColor = DXSkinColors.ForeColors.DisabledText;
-        }
-        lblDetay.Appearance.ForeColor = Color.Empty;
-
-        lblIsabetAciklama.Text = "En riskli çeyrekte gerçekten\narıza yapanların oranı";
-        lblAucAciklama.Text = "Ayırt etme gücü (AUC)\n0,5 = yazı tura, 1 = kusursuz";
-
-        tablo.Controls.Add(lblIsabet); tablo.SetCell(lblIsabet, 0, 0);
-        tablo.Controls.Add(lblAuc); tablo.SetCell(lblAuc, 0, 1);
-        tablo.Controls.Add(lblIsabetAciklama); tablo.SetCell(lblIsabetAciklama, 1, 0);
-        tablo.Controls.Add(lblAucAciklama); tablo.SetCell(lblAucAciklama, 1, 1);
-        tablo.Controls.Add(lblDetay); tablo.SetCell(lblDetay, 2, 0); tablo.SetColumnSpan(lblDetay, 2);
-        grpBasari.Controls.Add(tablo);
-    }
-
+    /// <summary>Sağ üstteki kart: modelin geçmiş kayıtlardaki başarısı.</summary>
     private void BasariyiGoster(ModelBasarisi b)
     {
-        lblIsabet.Text = $"%{b.EnRiskliCeyrekArizaOrani * 100:0}";
-        lblAuc.Text = b.Auc.ToString("0.00");
-        lblDetay.Text =
-            $"Genel arıza oranı %{b.GercekArizaOrani * 100:0}: model rastgele seçime göre {b.IsabetKati:0.0} kat isabetli.\n" +
-            $"Doğruluk %{b.Dogruluk * 100:0} · Kesinlik %{b.Kesinlik * 100:0} · Duyarlılık %{b.Duyarlilik * 100:0}\n" +
-            $"Eğitim {b.EgitimSatirSayisi:N0} kayıt · Ölçüm {b.TestSatirSayisi:N0} kayıt (son 4 ay, eğitimde görülmedi)\n" +
-            $"FastTree (karar ağaçları) · {b.EgitimTarihi:dd.MM.yyyy HH:mm}";
+        static string Satir(string ad, string deger)
+            => $"<div class='sat'><div class='sn'>{HtmlKutu.Metin(ad)}</div><div class='bos'></div><div class='k'>{HtmlKutu.Metin(deger)}</div></div>";
+        basariKarti.KartYaz(
+            HtmlKart.BaslikSatiri("Model başarısı") +
+            $"<div class='iki'><div class='ol'><div class='b'>%{b.EnRiskliCeyrekArizaOrani * 100:0}</div><div class='ac'>En riskli çeyrekte gerçekten arıza yapanlar</div></div>" +
+            $"<div class='ol'><div class='b'>{b.Auc:0.00}</div><div class='ac'>Ayırt etme gücü (0,5 yazı tura, 1 kusursuz)</div></div></div><div class='al'>" +
+            Satir("Rastgele seçime göre", $"{b.IsabetKati:0.0} kat isabetli") +
+            Satir("Doğruluk, kesinlik, duyarlılık", $"%{b.Dogruluk * 100:0}, %{b.Kesinlik * 100:0}, %{b.Duyarlilik * 100:0}") +
+            Satir("Eğitim / ölçüm kaydı", $"{b.EgitimSatirSayisi:N0} / {b.TestSatirSayisi:N0}") +
+            Satir("Yöntem", "FastTree (karar ağaçları)") +
+            Satir("Eğitim zamanı", $"{b.EgitimTarihi:dd.MM.yyyy HH:mm}") + "</div>",
+            """
+            .iki{display:flex;padding:0px 12px;}
+            .ol{flex-grow:1;flex-basis:0px;margin:0px 5px;padding:9px 12px;border-radius:11px;background-color:~IcKart;}
+            .b{font-family:'~KalinTip';font-size:23px;color:~VurguKoyu;}
+            .ac{color:~Soluk;font-size:12px;}
+            .al{padding:8px 18px 0px 18px;}
+            .sat{display:flex;align-items:center;height:26px;border-bottom:1px solid ~Ayrac;font-size:12px;}
+            """);
         grafikOnem.DataSource = b.OzellikOnemleri.Take(8).ToList();
     }
 

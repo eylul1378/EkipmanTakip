@@ -1,8 +1,8 @@
 using System.Collections;
 using DevExpress.Utils;
-using DevExpress.XtraBars;
 using DevExpress.XtraCharts;
 using DevExpress.XtraEditors;
+using DevExpress.XtraGrid.Views.Base;
 using DevExpress.XtraEditors.Repository;
 using DevExpress.XtraGrid.Views.Grid;
 using EkipmanTakip.Business.Concrete;
@@ -22,64 +22,75 @@ namespace EkipmanTakip.WinUI.Moduller;
 /// </summary>
 public class RiskDegerlendirmeModulu : ListeModulu
 {
+    private const string MatrisAciklamasi = "↑ olasılık   → şiddet";
+
     private readonly RiskServisi _servis = new();
     private readonly ImageComboBoxEdit cmbSeviye = new() { Name = "cmbSeviyeFiltre" };
 
-    private readonly BarEditItem cmbYontem;
-    private readonly RepositoryItemComboBox _yontemListesi = new() { TextEditStyle = DevExpress.XtraEditors.Controls.TextEditStyles.DisableTextEditor };
+    private readonly ComboBoxEdit cmbYontem = new() { Name = "cmbYontem" };
 
-    private readonly PanelControl pnlSag = new() { Dock = DockStyle.Right, Width = 410, BorderStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder, Padding = new Padding(8, 0, 0, 0) };
-    private readonly KartPanel grpMatris = new() { Dock = DockStyle.Top, Height = 330, Text = "Risk Matrisi (Olasılık × Şiddet)" };
+    private readonly PanelControl pnlSag = new() { Dock = DockStyle.Right, Width = TemaYoneticisi.Px(350), BorderStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder, Padding = new Padding(TemaYoneticisi.Px(14), 0, 0, 0) };
+    private readonly KartPanel grpMatris = new() { Dock = DockStyle.Top, Height = TemaYoneticisi.Px(272), Text = "Risk matrisi", Aciklama = MatrisAciklamasi };
     private readonly RiskMatrisi matris = new() { Name = "riskMatrisi", Dock = DockStyle.Fill };
-    private readonly KartPanel grpGecmis = new() { Dock = DockStyle.Fill, Text = "Risk Geçmişi" };
-    private readonly KartPanel grpOneriler = new() { Dock = DockStyle.Bottom, Height = 150, Text = "Öneriler" };
-    private readonly MemoEdit memoOneriler = new() { Name = "memoOneriler", Dock = DockStyle.Fill };
+    private readonly KartPanel grpGecmis = new() { Dock = DockStyle.Fill, Text = "Risk geçmişi" };
+    private readonly HtmlKart oneriKarti = new() { Name = "oneriler", Dock = DockStyle.Fill };
+    private readonly PanelControl pnlOneriler = new() { Dock = DockStyle.Bottom, Height = TemaYoneticisi.Px(190), BorderStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder, Padding = new Padding(0, TemaYoneticisi.Px(14), 0, 0) };
     private readonly ChartControl grafikGecmis = new() { Name = "grafikRiskGecmisi", Dock = DockStyle.Fill };
 
     private List<RiskDegerlendirmesi> _tumu = new();
     private int _gecmisIstegi;
+    private RiskDegerlendirmesi? _oneriKaydi;
 
     public RiskDegerlendirmeModulu()
     {
         EnumYardimcisi.Doldur<RiskSeviyesi>(cmbSeviye.Properties.Items);
         FiltreEkle(cmbSeviye, "Tüm seviyeler", 180);
 
-        // "Risk" grubu: yöntem seçimi + hesapla düğmesi.
-        var grpRisk = GrupEkle("Risk Hesaplama");
+        // Hesaplama yöntemi filtrelerin yanında seçilir; "Riskleri hesapla" başlıktaki ana düğmedir.
         foreach (var yontem in RiskServisi.Yontemler)
-            _yontemListesi.Items.Add(yontem.Ad);
-        cmbYontem = new BarEditItem(ribbon.Manager, _yontemListesi)
-        {
-            Caption = "Yöntem",
-            EditWidth = 175,
-            EditValue = RiskServisi.Yontemler[0].Ad,
-        };
-        var btnHesapla = new BarButtonItem(ribbon.Manager, "Riskleri Hesapla") { RibbonStyle = DevExpress.XtraBars.Ribbon.RibbonItemStyles.Large };
-        btnHesapla.ImageOptions.SvgImage = Ikonlar.Getir(Ikonlar.Hesapla);
-        btnHesapla.ItemClick += async (_, _) => await RiskleriHesaplaAsync();
-        grpRisk.ItemLinks.Add(btnHesapla);
-        grpRisk.ItemLinks.Add(cmbYontem);
+            cmbYontem.Properties.Items.Add(yontem.Ad);
+        cmbYontem.Properties.TextEditStyle = DevExpress.XtraEditors.Controls.TextEditStyles.DisableTextEditor;
+        cmbYontem.EditValue = RiskServisi.Yontemler[0].Ad;
+        cmbYontem.ToolTip = "Riskleri hesaplarken kullanılacak yöntem";
+        cmbYontem.Width = TemaYoneticisi.Px(190);
+        filtrePaneli.Controls.Add(cmbYontem);
+        sayfaBasligi.Ekle(new Komut("Riskleri hesapla", Ikonlar.Hesapla, RiskleriHesaplaAsync, KomutTuru.Birincil));
 
         // Sağ panel: üstte matris, altta seçili ekipmanın risk geçmişi.
         grpMatris.Controls.Add(matris);
         grpGecmis.Controls.Add(grafikGecmis);
-        memoOneriler.Properties.ReadOnly = true;
-        memoOneriler.Properties.BorderStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder;
-        memoOneriler.Properties.ScrollBars = ScrollBars.Vertical;
-        memoOneriler.TabStop = false;
-        grpOneriler.Controls.Add(memoOneriler);
+        pnlOneriler.Controls.Add(oneriKarti);
+        OnerileriYaz(null);
         pnlSag.Controls.Add(grpGecmis);
-        pnlSag.Controls.Add(grpOneriler);
+        pnlSag.Controls.Add(pnlOneriler);
+        pnlSag.Controls.Add(new PanelControl { Dock = DockStyle.Top, Height = TemaYoneticisi.Px(14), BorderStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder });
         pnlSag.Controls.Add(grpMatris);
         Controls.Add(pnlSag);
         Controls.SetChildIndex(pnlSag, 1); // tablonun sağına, arama kutusunun altına yerleşsin
 
+        pnlSag.SizeChanged += (_, _) => SagPaneliYerlestir();
         matris.HucreSecildi += (_, secili) => MatrisFiltresiUygula(secili);
         GrafigiHazirla();
-
+        gridView.CustomDrawCell += PuaniCiz;
     }
 
-    public override string Baslik => "Risk Değerlendirme";
+    /// <summary>Alçak ekranda önce öneriler kısalır (kaydırılabilir), hâlâ sığmıyorsa geçmiş grafiği gizlenir.</summary>
+    private void SagPaneliYerlestir()
+    {
+        int kalan = pnlSag.Height - grpMatris.Height - TemaYoneticisi.Px(14), grafik = TemaYoneticisi.Px(125);
+        int oneri = Math.Min(TemaYoneticisi.Px(190), kalan - grafik);
+        grpGecmis.Visible = oneri >= TemaYoneticisi.Px(95);
+        pnlOneriler.Height = grpGecmis.Visible ? oneri : Math.Max(TemaYoneticisi.Px(95), kalan);
+        OnerileriYaz(_oneriKaydi);
+    }
+
+    private void PuaniCiz(object? sender, RowCellCustomDrawEventArgs e)
+    {
+        if (e.Column?.FieldName == nameof(RiskDegerlendirmesi.RiskPuani) && gridView.GetRow(e.RowHandle) is RiskDegerlendirmesi r)
+            ModernGorunum.CubukCiz(e, (double)r.RiskPuani / EkipmanDetayPaneli.EnYuksekPuan, RiskRenkleri.EkranRengi(r.RiskSeviyesi), r.RiskPuani.ToString());
+    }
+
+    public override string Baslik => "Risk değerlendirme";
 
     protected override Yetki DuzenlemeYetkisi => Yetki.RiskDegerlendirme;
 
@@ -115,23 +126,19 @@ public class RiskDegerlendirmeModulu : ListeModulu
         SayiSutunuEkle(nameof(RiskDegerlendirmesi.Siddet), "Şiddet", "0").MinWidth = 80;
         SayiSutunuEkle(nameof(RiskDegerlendirmesi.Tespit), "Tespit", "0").MinWidth = 62;
 
-        // Risk puanı 0-125 arası bir çubukla gösterilir.
-        var cubuk = new RepositoryItemProgressBar { Minimum = 0, Maximum = 125, ShowTitle = true, PercentView = false };
-        gridControl.RepositoryItems.Add(cubuk);
-        var puan = SutunEkle(nameof(RiskDegerlendirmesi.RiskPuani), "Risk Puanı");
-        puan.ColumnEdit = cubuk;
-        puan.MinWidth = 120;
+        // Risk puanı 0-125 arası bir çubukla gösterilir (bkz. PuaniCiz).
+        SutunEkle(nameof(RiskDegerlendirmesi.RiskPuani), "Risk Puanı").MinWidth = 160;
 
         SutunEkle(nameof(RiskDegerlendirmesi.RiskSeviyesi), "Seviye").MinWidth = 80;
         // Yapay zekanın 30 günlük arıza olasılığı (Yapay Zeka Tahmini ekranıyla aynı değer).
         SayiSutunuEkle(nameof(RiskDegerlendirmesi.YapayZekaTahmini), "YZ Tahmini", "P0").MinWidth = 105;
+
+        // Aşağıdakiler sağdaki kartlarda zaten var; ekranda yer kaplamaz ama Excel ve PDF dosyasına yazılır.
         var tarih = TarihSutunuEkle(nameof(RiskDegerlendirmesi.DegerlendirmeTarihi), "Hesaplama");
         tarih.DisplayFormat.FormatString = "dd.MM.yyyy HH:mm";
-        tarih.MinWidth = 135;
-        // Yöntem sütunu yer kaplamasın diye gizli (kullanıcı sütun seçiciden açabilir); sağdaki "Öneriler" başlığında yazar.
-        var yontem = SutunEkle(nameof(RiskDegerlendirmesi.HesaplamaYontemi), "Yöntem");
-        yontem.Visible = false;
-        SutunEkle(nameof(RiskDegerlendirmesi.Oneriler), "Öneriler").MinWidth = 200;
+        SadeceDosyada(tarih);
+        SadeceDosyada(SutunEkle(nameof(RiskDegerlendirmesi.HesaplamaYontemi), "Yöntem"));
+        SadeceDosyada(SutunEkle(nameof(RiskDegerlendirmesi.Oneriler), "Öneriler"));
     }
 
     /// <summary>Matriste bir kutu seçilince liste o olasılık-şiddet çiftine süzülür.</summary>
@@ -140,9 +147,9 @@ public class RiskDegerlendirmeModulu : ListeModulu
         gridView.ActiveFilterString = secili is { } k
             ? $"[{nameof(RiskDegerlendirmesi.Olasilik)}] = {k.Olasilik} AND [{nameof(RiskDegerlendirmesi.Siddet)}] = {k.Siddet}"
             : string.Empty;
-        grpMatris.Text = secili is { } s
-            ? $"Risk Matrisi · seçili: Olasılık {s.Olasilik} × Şiddet {s.Siddet}"
-            : "Risk Matrisi (Olasılık × Şiddet)";
+        grpMatris.Aciklama = secili is { } s
+            ? $"Olasılık {s.Olasilik}, şiddet {s.Siddet} seçili"
+            : MatrisAciklamasi;
     }
 
     private async Task RiskleriHesaplaAsync()
@@ -173,6 +180,23 @@ public class RiskDegerlendirmeModulu : ListeModulu
         }
     }
 
+    /// <summary>Sağ alttaki kart: hesaplamanın ürettiği öneriler, her biri ayrı satırda.</summary>
+    private void OnerileriYaz(RiskDegerlendirmesi? kayit)
+    {
+        _oneriKaydi = kayit;
+        var satirlar = (kayit?.Oneriler ?? "").Split(". ", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(o => $"<div class='on'><div class='nk'></div><div class='oy'>{HtmlKutu.Metin(o.TrimEnd('.'))}</div></div>");
+        oneriKarti.KartYaz(
+            HtmlKart.BaslikSatiri("Öneriler", $"<div class='sn'>{HtmlKutu.Metin(kayit?.HesaplamaYontemi)}</div>") +
+            $"<div class='ona' style='height:{Math.Max(40, (int)(oneriKarti.Height / TemaYoneticisi.EkranOlcegi) - TemaYoneticisi.Css(66))}px'>{string.Concat(satirlar)}</div>",
+            """
+            .ona{padding:0px 14px 0px 18px;overflow-y:auto;}
+            .on{display:flex;margin-bottom:6px;}
+            .nk{width:7px;height:7px;margin:6px 10px 0px 0px;border-radius:4px;background-color:~Vurgu;}
+            .oy{flex-grow:1;flex-basis:0px;}
+            """);
+    }
+
     // ---- Risk geçmişi grafiği ----
 
     private void GrafigiHazirla()
@@ -195,8 +219,8 @@ public class RiskDegerlendirmeModulu : ListeModulu
         var diyagram = (XYDiagram)grafikGecmis.Diagram;
         diyagram.AxisX.DateTimeScaleOptions.MeasureUnit = DateTimeMeasureUnit.Day;
         diyagram.AxisX.Label.TextPattern = "{A:MMM yy}";
-        diyagram.AxisY.WholeRange.SetMinMaxValues(0, 130);
-        diyagram.AxisY.VisualRange.SetMinMaxValues(0, 130);
+        diyagram.AxisY.WholeRange.SetMinMaxValues(0, 145);
+        diyagram.AxisY.VisualRange.SetMinMaxValues(0, 145);
         diyagram.AxisY.WholeRange.SideMarginsValue = 0;
 
         // Arka planda seviye bantları: yeşil (düşük) → kırmızı (kritik).
@@ -221,14 +245,12 @@ public class RiskDegerlendirmeModulu : ListeModulu
         if (gridView.GetFocusedRow() is not RiskDegerlendirmesi secili)
         {
             grafikGecmis.DataSource = null;
-            grpGecmis.Text = "Risk Geçmişi";
-            memoOneriler.Text = string.Empty;
+            grpGecmis.Text = "Risk geçmişi";
+            OnerileriYaz(null);
             return;
         }
 
-        // Her öneri ayrı satırda gösterilir.
-        memoOneriler.Text = secili.Oneriler?.Replace(". ", ".\r\n");
-        grpOneriler.Text = $"Öneriler · {secili.HesaplamaYontemi}";
+        OnerileriYaz(secili);
 
         // Hızlı satır değiştirirken sadece son seçimin sonucu ekrana basılır.
         int istek = ++_gecmisIstegi;
@@ -242,7 +264,7 @@ public class RiskDegerlendirmeModulu : ListeModulu
             if (IsDisposed || istek != _gecmisIstegi)
                 return;
             grafikGecmis.DataSource = gecmis;
-            grpGecmis.Text = $"Risk Geçmişi · {secili.Ekipman.Kod} · {secili.HesaplamaYontemi}";
+            grpGecmis.Text = $"Risk geçmişi · {secili.Ekipman.Kod} · {secili.HesaplamaYontemi}";
         }
         catch (Exception ex)
         {

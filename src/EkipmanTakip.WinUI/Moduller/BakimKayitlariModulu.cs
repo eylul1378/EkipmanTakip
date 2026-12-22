@@ -28,8 +28,8 @@ public class BakimKayitlariModulu : ListeModulu
 
     public BakimKayitlariModulu()
     {
-        btnEkle.Caption = "Yeni Bakım";
-        btnDuzenle.Caption = "Detay";
+        btnEkle.Ad = "Yeni bakım";
+        btnDuzenle.Ad = "Detay";
 
         EnumYardimcisi.Doldur<BakimTuru>(cmbTur.Properties.Items);
         cmbTeknisyen.Properties.DisplayMember = nameof(Kullanici.AdSoyad);
@@ -42,7 +42,7 @@ public class BakimKayitlariModulu : ListeModulu
         FiltreEkle(cmbTeknisyen, "Tüm teknisyenler", 215);
     }
 
-    public override string Baslik => "Bakım Kayıtları";
+    public override string Baslik => "Bakım kayıtları";
 
     protected override Yetki DuzenlemeYetkisi => Yetki.BakimYonetimi;
 

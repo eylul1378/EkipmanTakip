@@ -1,6 +1,4 @@
-using DevExpress.XtraBars;
-using DevExpress.XtraBars.Navigation;
-using DevExpress.XtraBars.Ribbon;
+using System.Text;
 using DevExpress.XtraEditors;
 using DevExpress.XtraEditors.Controls;
 using DevExpress.XtraPrinting.Preview;
@@ -8,13 +6,14 @@ using DevExpress.XtraReports.UI;
 using DevExpress.XtraSplashScreen;
 using EkipmanTakip.Business.Concrete;
 using EkipmanTakip.WinUI.Altyapi;
+using EkipmanTakip.WinUI.Kontroller;
 using EkipmanTakip.WinUI.Raporlar;
 
 namespace EkipmanTakip.WinUI.Moduller;
 
 /// <summary>
 /// Raporlar ekranı: solda rapor listesi, üstte filtreler (tarih aralığı / ekipman), ortada sayfa önizlemesi.
-/// Raporlar PDF'e aktarılabilir veya yazdırılabilir.
+/// Raporlar başlıktaki düğmelerle PDF'e aktarılabilir veya yazdırılabilir.
 /// </summary>
 public class RaporlarModulu : ModulKontrolu
 {
@@ -56,39 +55,35 @@ public class RaporlarModulu : ModulKontrolu
     private RaporBase? _rapor;
     private bool _yukleniyor;
 
-    private readonly RibbonControl ribbon = new()
-    {
-        AllowMinimizeRibbon = false,
-        RibbonStyle = RibbonControlStyle.Office2019,
-        ShowApplicationButton = DevExpress.Utils.DefaultBoolean.False,
-        ShowDisplayOptionsMenuButton = DevExpress.Utils.DefaultBoolean.False,
-        ShowExpandCollapseButton = DevExpress.Utils.DefaultBoolean.False,
-        ShowPageHeadersMode = ShowPageHeadersMode.Hide,
-        ShowQatLocationSelector = false,
-        ShowToolbarCustomizeItem = false,
-        ToolbarLocation = RibbonQuickAccessToolbarLocation.Hidden,
-    };
-    private readonly AccordionControl liste = new() { Name = "raporListesi", Dock = DockStyle.Left, Width = 270 };
-    private readonly PanelControl pnlFiltre = new() { Dock = DockStyle.Top, Height = 54, Padding = new Padding(10, 10, 10, 6) };
+    private readonly HtmlKart liste = new() { Name = "raporListesi", Dock = DockStyle.Left };
+    private readonly KartPanel kart = new() { Name = "raporKarti", Dock = DockStyle.Fill };
+    private readonly PanelControl pnlFiltre = new() { Dock = DockStyle.Top, BorderStyle = BorderStyles.NoBorder };
     private readonly LabelControl lblAralik = new() { Text = "Tarih aralığı:" };
     private readonly DateEdit dtBaslangic = new() { Name = "dtBaslangic", Width = 135 };
     private readonly DateEdit dtBitis = new() { Name = "dtBitis", Width = 135 };
     private readonly ComboBoxEdit cmbHizli = new() { Name = "cmbHizliAralik", Width = 120 };
     private readonly LabelControl lblEkipman = new() { Text = "Ekipman:" };
     private readonly SearchLookUpEdit cmbEkipman = new() { Name = "cmbEkipman", Width = 320 };
-    private readonly SimpleButton btnOlustur = new() { Name = "btnRaporuOlustur", Text = "Raporu Oluştur", Width = 160, Height = 30 };
+    private readonly SimpleButton btnOlustur = new() { Name = "btnRaporuOlustur", Text = "Raporu oluştur", Width = 160, Height = 32 };
     private readonly DocumentViewer onizleme = new() { Name = "raporOnizleme", Dock = DockStyle.Fill };
 
     public RaporlarModulu()
     {
-        RibbonHazirla();
+        sayfaBasligi.Ekle(new Komut("Yazdır", Ikonlar.Yazdir, Yazdir));
+        sayfaBasligi.Ekle(new Komut("PDF'e aktar", Ikonlar.Pdf, PdfeAktar, KomutTuru.Birincil));
+        sayfaBasligi.Bilgi = "Bir rapor seçin, önizleyin, PDF olarak kaydedin veya yazdırın";
         ListeyiHazirla();
         FiltreleriHazirla();
 
-        Controls.Add(onizleme);
-        Controls.Add(pnlFiltre);
+        var bosluk = new PanelControl { Dock = DockStyle.Left, Width = TemaYoneticisi.Px(14), BorderStyle = BorderStyles.NoBorder };
+        bosluk.Appearance.BackColor = Renkler.Simdiki.Zemin;
+        bosluk.Appearance.Options.UseBackColor = true;
+        kart.Controls.Add(onizleme);
+        kart.Controls.Add(pnlFiltre);
+        Controls.Add(kart);
+        Controls.Add(bosluk);
         Controls.Add(liste);
-        Controls.Add(ribbon); // en son eklenen en üste yerleşir
+        Controls.Add(sayfaBasligi); // en son eklenen en üste yerleşir
     }
 
     public override string Baslik => "Raporlar";
@@ -103,56 +98,48 @@ public class RaporlarModulu : ModulKontrolu
         if (IsDisposed)
             return;
         cmbEkipman.Properties.DataSource = ekipmanlar;
-        cmbEkipman.EditValue = ekipmanlar.FirstOrDefault()?.Id;
+        // Ekrana geri dönüldüğünde seçili ekipman değişmez.
+        if (cmbEkipman.EditValue is not int secili || ekipmanlar.All(e => e.Id != secili))
+            cmbEkipman.EditValue = ekipmanlar.FirstOrDefault()?.Id;
         await RaporuOlusturAsync();
     }
 
     // ---- Kurulum ----
 
-    private void RibbonHazirla()
-    {
-        var sayfa = new RibbonPage("Raporlar");
-        var grpRapor = new RibbonPageGroup("Rapor") { AllowTextClipping = false };
-        var grpAktar = new RibbonPageGroup("Dışa Aktar") { AllowTextClipping = false };
-        sayfa.Groups.AddRange(new[] { grpRapor, grpAktar });
-        ribbon.Pages.Add(sayfa);
-
-        BarButtonItem Dugme(RibbonPageGroup grup, string baslik, string ikon, Func<Task> islem)
-        {
-            var d = new BarButtonItem(ribbon.Manager, baslik) { RibbonStyle = RibbonItemStyles.Large };
-            d.ImageOptions.SvgImage = Ikonlar.Getir(ikon);
-            d.ItemClick += async (_, _) => await islem();
-            grup.ItemLinks.Add(d);
-            return d;
-        }
-
-        Dugme(grpRapor, "Raporu Oluştur", Ikonlar.Yenile, RaporuOlusturAsync);
-        Dugme(grpAktar, "PDF'e Aktar", Ikonlar.Pdf, () => { PdfeAktar(); return Task.CompletedTask; });
-        Dugme(grpAktar, "Yazdır", Ikonlar.Yazdir, () => { Yazdir(); return Task.CompletedTask; });
-    }
-
     private void ListeyiHazirla()
     {
-        // Öğeler doğrudan listeye eklenir (kapanabilen bir grup içinde değil).
-        liste.AllowItemSelection = true;
-        liste.RootDisplayMode = AccordionControlRootDisplayMode.Default;
-        foreach (var tanim in Tanimlar)
+        liste.Width = TemaYoneticisi.Px(286);
+        liste.Tiklandi += async (_, kimlik) =>
         {
-            var oge = new AccordionControlElement(ElementStyle.Item) { Text = tanim.Ad, Hint = tanim.Aciklama, Tag = tanim, Name = "rapor" + tanim.Ad };
-            oge.ImageOptions.SvgImage = Ikonlar.Getir(tanim.Ikon);
-            oge.ImageOptions.SvgImageSize = new Size(24, 24);
-            liste.Elements.Add(oge);
-        }
-        liste.SelectedElement = liste.Elements[0];
-        liste.ElementClick += async (_, e) =>
-        {
-            if (e.Element.Tag is RaporTanimi tanim && tanim != _secili)
-            {
-                _secili = tanim;
-                FiltreleriGoster();
-                await RaporuOlusturAsync();
-            }
+            if (!int.TryParse(kimlik.Replace("rapor", ""), out int sira) || Tanimlar[sira] == _secili || _yukleniyor)
+                return;
+            _secili = Tanimlar[sira];
+            ListeyiCiz();
+            FiltreleriGoster();
+            await RaporuOlusturAsync();
         };
+        ListeyiCiz();
+    }
+
+    private void ListeyiCiz()
+    {
+        var r = Renkler.Simdiki;
+        var html = new StringBuilder("<div class='rl'>");
+        for (int i = 0; i < Tanimlar.Length; i++)
+        {
+            bool secili = Tanimlar[i] == _secili;
+            html.Append($"<div class='ro {(secili ? "sec" : "")}' id='rapor{i}'>{liste.Ikon(Tanimlar[i].Ikon, secili ? r.VurguKoyu : r.MenuYazi)}" +
+                        $"<div class='ry'><div class='k'>{HtmlKutu.Metin(Tanimlar[i].Ad)}</div><div class='rs'>{HtmlKutu.Metin(Tanimlar[i].Aciklama)}</div></div></div>");
+        }
+        html.Append("</div>");
+        liste.KartYaz(html.ToString(), """
+            .rl{padding:10px;}
+            .ro{display:flex;padding:12px;border-radius:10px;margin-bottom:4px;}
+            .ro:hover{background-color:~Uzerinde;}
+            .sec{background-color:~VurguZemin;}
+            .ry{margin-left:12px;width:196px;}
+            .rs{color:~Soluk;font-size:12px;margin-top:3px;}
+            """);
     }
 
     private void FiltreleriHazirla()
@@ -172,6 +159,9 @@ public class RaporlarModulu : ModulKontrolu
         EkipmanSecici.Hazirla(cmbEkipman);
         btnOlustur.ImageOptions.SvgImage = Ikonlar.Getir(Ikonlar.Yenile);
         btnOlustur.ImageOptions.SvgImageSize = new Size(16, 16);
+        pnlFiltre.Height = TemaYoneticisi.Px(54);
+        pnlFiltre.Appearance.BackColor = Renkler.Simdiki.Kart;
+        pnlFiltre.Appearance.Options.UseBackColor = true;
         btnOlustur.Click += async (_, _) => await RaporuOlusturAsync();
 
         pnlFiltre.Controls.AddRange(new Control[] { lblAralik, dtBaslangic, dtBitis, cmbHizli, lblEkipman, cmbEkipman, btnOlustur });
@@ -192,10 +182,10 @@ public class RaporlarModulu : ModulKontrolu
         var gorunenler = (_secili.TarihAraligi ? tarih : [])
             .Concat(_secili.EkipmanSecimi ? ekipman : [])
             .Append(btnOlustur);
-        int x = 10;
+        int x = TemaYoneticisi.Px(14);
         foreach (var k in gorunenler)
         {
-            k.Location = new Point(x, k is LabelControl ? 18 : k is SimpleButton ? 11 : 13);
+            k.Location = new Point(x, (pnlFiltre.Height - k.Height) / 2); // dikeyde ortalanır
             x += k.Width + (k is LabelControl ? 6 : k == dtBaslangic ? 4 : 14);
         }
     }
@@ -207,7 +197,7 @@ public class RaporlarModulu : ModulKontrolu
         if (_yukleniyor)
             return;
         _yukleniyor = true;
-        var bekleme = SplashScreenManager.ShowOverlayForm(onizleme);
+        var bekleme = ArkadaHazirlaniyor ? null : SplashScreenManager.ShowOverlayForm(onizleme);
         try
         {
             var rapor = await _secili.Olustur(this);
@@ -230,7 +220,8 @@ public class RaporlarModulu : ModulKontrolu
         }
         finally
         {
-            SplashScreenManager.CloseOverlayForm(bekleme);
+            if (bekleme != null)
+                SplashScreenManager.CloseOverlayForm(bekleme);
             _yukleniyor = false;
         }
     }
