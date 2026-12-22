@@ -1,9 +1,5 @@
 using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
-using System.Drawing.Drawing2D;
-using DevExpress.LookAndFeel;
-using DevExpress.Utils;
-using DevExpress.Utils.Drawing;
 using DevExpress.XtraCharts;
 using DevExpress.XtraEditors;
 using DevExpress.XtraGrid;
@@ -13,20 +9,23 @@ using EkipmanTakip.WinUI.Altyapi;
 namespace EkipmanTakip.WinUI.Kontroller;
 
 /// <summary>
-/// Başlıklı, yuvarlak köşeli kart (grafik ve tablo kutuları için). Eski kutu (GroupControl) görünümünün yerine
-/// kullanılır: üstte kalın başlık, altında içerik; içindeki grafik ve tabloların kendi çerçevesi kaldırılır.
+/// İçine grafik, tablo gibi kontroller konan yuvarlak köşeli kart. Üstte kalın başlık ve istenirse sağında kısa
+/// bir açıklama, altında içerik bulunur. Başlık verilmezse içerik kartın tamamını kaplar.
 /// </summary>
 [ToolboxItem(true)]
 public class KartPanel : XtraUserControl
 {
-    private const int Yaricap = 10;
+    // Kartın çerçevesi ve başlığı; içerik bunun üstünde durur.
+    private readonly HtmlKart _arka = new() { Dock = DockStyle.None, AutoScroll = false, TabStop = false };
     private string _baslik = string.Empty;
+    private string _aciklama = string.Empty;
 
     public KartPanel()
     {
-        SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
-        BaslikYuksekliginiAyarla();
-        LookAndFeel.StyleChanged += (_, _) => Invalidate();
+        Appearance.BackColor = Renkler.Simdiki.Zemin;
+        Appearance.Options.UseBackColor = true;
+        Controls.Add(_arka);
+        Ciz();
     }
 
     /// <summary>Kartın başlığı (GroupControl.Text gibi kullanılır).</summary>
@@ -38,24 +37,43 @@ public class KartPanel : XtraUserControl
         set
         {
             _baslik = value ?? string.Empty;
-            Invalidate();
+            Ciz();
         }
     }
 
-    private Font BaslikYazisi => new(WindowsFormsSettings.DefaultFont.FontFamily, WindowsFormsSettings.DefaultFont.Size + 0.75f, FontStyle.Bold);
-
-    private void BaslikYuksekliginiAyarla()
+    /// <summary>Başlığın sağındaki soluk yazı (ör. "Son 12 ay").</summary>
+    [DefaultValue("")]
+    public string Aciklama
     {
-        using var yazi = BaslikYazisi;
-        int baslik = (int)Math.Ceiling(yazi.GetHeight()) + 18;
-        Padding = new Padding(10, baslik, 10, 10);
+        get => _aciklama;
+        set
+        {
+            _aciklama = value ?? string.Empty;
+            Ciz();
+        }
+    }
+
+    private void Ciz()
+    {
+        int kenar = TemaYoneticisi.Px(14), cizgi = TemaYoneticisi.Px(2);
+        Padding = _baslik.Length == 0
+            ? new Padding(cizgi, TemaYoneticisi.Px(12), cizgi, kenar) // köşe yuvarlağı içeriğin altında kalmasın
+            : new Padding(kenar, TemaYoneticisi.Px(46), kenar, kenar);
+        _arka.KartYaz(HtmlKart.BaslikSatiri(_baslik, $"<div class='sn'>{HtmlKutu.Metin(_aciklama)}</div>"));
     }
 
     /// <summary>İçerik eklenince grafik ve tabloların kendi çerçevesi/zemini karta uydurulur.</summary>
     protected override void OnControlAdded(ControlEventArgs e)
     {
         base.OnControlAdded(e);
+        _arka.SendToBack();
         IcerigiUyarla(e.Control);
+    }
+
+    protected override void OnSizeChanged(EventArgs e)
+    {
+        base.OnSizeChanged(e);
+        _arka.Bounds = new Rectangle(Point.Empty, Size);
     }
 
     // Tasarımcı tabloyu karta, görünümleri tabloya eklemeden önce ekleyebilir; bu yüzden açılışta bir kez daha bakılır.
@@ -71,37 +89,12 @@ public class KartPanel : XtraUserControl
         switch (kontrol)
         {
             case ChartControl grafik:
-                grafik.BorderOptions.Visibility = DefaultBoolean.False;
+                ModernGorunum.Grafik(grafik);
                 break;
             case GridControl tablo:
                 foreach (var gorunum in tablo.ViewCollection.OfType<GridView>())
                     gorunum.BorderStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder;
                 break;
         }
-    }
-
-    /// <summary>Kart, DevExpress'in çizim aracıyla (GraphicsCache) ve temanın renkleriyle çizilir.</summary>
-    protected override void OnPaintBackground(PaintEventArgs e)
-    {
-        var dis = LookAndFeelHelper.GetSystemColor(LookAndFeel, SystemColors.Control);
-        var ic = LookAndFeelHelper.GetSystemColor(LookAndFeel, SystemColors.Window);
-        var yazi = LookAndFeelHelper.GetSystemColor(LookAndFeel, SystemColors.ControlText);
-
-        using var cache = new GraphicsCache(e);
-        cache.FillRectangle(dis, ClientRectangle);
-        cache.SmoothingMode = SmoothingMode.AntiAlias;
-        var kutu = new Rectangle(0, 0, Width - 1, Height - 1);
-        cache.FillRoundedRectangle(Color.FromArgb(TemaYoneticisi.KoyuMu ? 60 : 35, yazi), kutu, new CornerRadius(Yaricap));
-        kutu.Inflate(-1, -1);
-        cache.FillRoundedRectangle(ic, kutu, new CornerRadius(Yaricap - 1));
-
-        using var baslikYazisi = BaslikYazisi;
-        var bicim = new StringFormat { LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap };
-        cache.DrawString(_baslik, baslikYazisi, yazi, new Rectangle(16, 0, Width - 32, Padding.Top), bicim);
-    }
-
-    protected override void OnPaint(PaintEventArgs e)
-    {
-        // Her şey OnPaintBackground'da çizilir.
     }
 }
