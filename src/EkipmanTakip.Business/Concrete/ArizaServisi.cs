@@ -78,6 +78,42 @@ public class ArizaServisi : ServisBase<ArizaKaydi>
         await context.SaveChangesAsync();
     }
 
+    /// <summary>
+    /// Arızayı "Müdahale Ediliyor" durumuna alır (ör. beklenen parça geldi). Önce teknisyen atanmış olmalıdır.
+    /// </summary>
+    public async Task MudahaleyeAlAsync(int arizaId)
+    {
+        await using var context = ContextOlustur();
+        var ariza = await AcikArizayiGetir(context, arizaId);
+        if (ariza.AtananTeknisyenId == null)
+            throw new DogrulamaHatasi("Arızaya müdahale edilebilmesi için önce teknisyen atanmalıdır.");
+        ariza.Durum = ArizaDurumu.MudahaleEdiliyor;
+        await context.SaveChangesAsync();
+    }
+
+    /// <summary>Arızayı yeniden "Açık" yapar: teknisyen ataması kaldırılır, arıza tekrar atama bekler.</summary>
+    public async Task AcigaAlAsync(int arizaId)
+    {
+        await using var context = ContextOlustur();
+        var ariza = await AcikArizayiGetir(context, arizaId);
+        ariza.Durum = ArizaDurumu.Acik;
+        ariza.AtananTeknisyenId = null;
+        await context.SaveChangesAsync();
+    }
+
+    /// <summary>Arıza panosundaki kartlar: bütün açık arızalar ve son günlerde çözülenler.</summary>
+    public async Task<List<ArizaKaydi>> PanoKayitlariAsync(int cozulenGun = 7, OncelikSeviyesi? oncelik = null)
+    {
+        var sinir = DateTime.Today.AddDays(-cozulenGun);
+        var liste = await Repo.ListeleAsync(
+            a => (oncelik == null || a.Oncelik == oncelik) &&
+                 ((a.Durum != ArizaDurumu.Cozuldu && a.Durum != ArizaDurumu.Iptal) ||
+                  (a.Durum == ArizaDurumu.Cozuldu && a.CozumTarihi >= sinir)),
+            false,
+            a => a.Ekipman, a => a.BildirenKullanici, a => a.AtananTeknisyen);
+        return liste.OrderByDescending(a => a.Oncelik).ThenBy(a => a.ArizaTarihi).ToList();
+    }
+
     /// <summary>Arızayı çözüldü olarak kapatır; ekipmanın başka açık arızası yoksa onu tekrar çalışır yapar.</summary>
     public async Task CozAsync(int arizaId, string cozumAciklamasi, double durusSuresiSaat, decimal maliyet, DateTime? cozumTarihi = null)
     {
