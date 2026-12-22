@@ -27,8 +27,8 @@ public record RaporSutunu(string Baslik, string Alan, float Oran, string? Bicim 
 /// </summary>
 public abstract class RaporBase : XtraReport
 {
-    protected static readonly Color AnaRenk = Color.FromArgb(31, 78, 121);
-    protected static readonly Color AcikRenk = Color.FromArgb(234, 241, 248);
+    protected static readonly Color AnaRenk = Renkler.Acik.Serit1;
+    protected static readonly Color AcikRenk = Renkler.Acik.VurguZemin;
     protected const string Yazi = "Segoe UI";
 
     private readonly ReportHeaderBand _ust = new() { HeightF = 0 };
@@ -277,7 +277,7 @@ public abstract class RaporBase : XtraReport
         detay.Controls.Add(tablo);
 
         if (StyleSheet["Tek"] == null)
-            StyleSheet.Add(new XRControlStyle { Name = "Tek", BackColor = Color.FromArgb(247, 249, 252) });
+            StyleSheet.Add(new XRControlStyle { Name = "Tek", BackColor = Renkler.Acik.IcKart });
 
         // Tablolar arasında biraz boşluk.
         bolum.Bands.Add(new GroupFooterBand { HeightF = 12 });

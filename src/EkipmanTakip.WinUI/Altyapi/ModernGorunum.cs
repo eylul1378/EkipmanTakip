@@ -3,8 +3,8 @@ using System.Runtime.CompilerServices;
 using DevExpress.LookAndFeel;
 using DevExpress.Utils;
 using DevExpress.Utils.Drawing;
-using DevExpress.XtraBars;
-using DevExpress.XtraBars.Ribbon;
+using DevExpress.Utils.Svg;
+using DevExpress.XtraCharts;
 using DevExpress.XtraEditors;
 using DevExpress.XtraGrid;
 using DevExpress.XtraGrid.Views.Base;
@@ -14,67 +14,64 @@ using EkipmanTakip.Entities.Enums;
 namespace EkipmanTakip.WinUI.Altyapi;
 
 /// <summary>
-/// Ekranların yerleşimi değişmeden daha çağdaş görünmesi için ortak görünüm ayarları:
-/// tek satırlık sade komut şeridi, ferah tablolar, durumlar için renkli rozetler, kart görünümlü paneller
-/// ve vurgu renkli ana düğmeler. Her ekran yüklenirken ModulKontrolu tarafından uygulanır.
+/// Tabloların, grafiklerin ve ana düğmelerin ortak görünüm ayarları: ferah satırlar, durumlar için renkli
+/// rozetler, sade grafik eksenleri. Her ekran yüklenirken ModulKontrolu tarafından uygulanır.
 /// </summary>
 internal static class ModernGorunum
 {
-    // Rozet renkleri (yeşil, kırmızı, turuncu, sarı, mavi, gri, mor, turkuaz).
-    private static readonly Color Yesil = Color.FromArgb(22, 163, 74);
-    private static readonly Color Kirmizi = Color.FromArgb(220, 38, 38);
-    private static readonly Color Turuncu = Color.FromArgb(234, 88, 12);
-    private static readonly Color Sari = Color.FromArgb(202, 138, 4);
-    private static readonly Color Mavi = Color.FromArgb(37, 99, 235);
-    private static readonly Color Gri = Color.FromArgb(107, 114, 128);
-    private static readonly Color Mor = Color.FromArgb(124, 58, 237);
+    // Rozet renkleri; açık ve koyu temanın kendi tonları kullanılır.
+    private static Color Yesil => Renkler.Simdiki.Yesil;
+    private static Color Kirmizi => Renkler.Simdiki.Kirmizi;
+    private static Color Turuncu => Renkler.Simdiki.Turuncu;
+    private static Color Sari => Renkler.Simdiki.Sari;
+    private static Color Mavi => Renkler.Simdiki.Mavi;
+    private static Color Gri => Renkler.Simdiki.Silik;
+    private static Color Mor => Renkler.Simdiki.Vurgu;
     private static readonly Color Turkuaz = Color.FromArgb(13, 148, 136);
 
     // Aynı tabloya ayarların iki kez uygulanmaması için işaret.
     private static readonly ConditionalWeakTable<GridView, object> Uygulananlar = new();
 
-    /// <summary>Verilen kontrol ve içindeki tüm şerit, tablo ve panellere modern görünümü uygular.</summary>
+    /// <summary>Verilen kontrolün içindeki tüm tablolara ortak görünümü uygular.</summary>
     public static void Uygula(Control kok)
     {
-        foreach (var kontrol in TumKontroller(kok))
-        {
-            switch (kontrol)
-            {
-                case RibbonControl serit:
-                    Serit(serit);
-                    break;
-                case GridControl tablo:
-                    foreach (var gorunum in tablo.ViewCollection.OfType<GridView>())
-                        Tablo(gorunum);
-                    break;
-                case GroupControl panel:
-                    panel.GroupStyle = GroupStyle.Card;
-                    break;
-            }
-        }
+        foreach (var tablo in TumKontroller(kok).OfType<GridControl>())
+            foreach (var gorunum in tablo.ViewCollection.OfType<GridView>())
+                Tablo(gorunum);
     }
 
-    /// <summary>
-    /// Office 2010 tarzı iri simgeli şerit yerine, Office 365'teki gibi tek satırlık sade komut şeridi:
-    /// düğmeler küçük simge + yazı olarak yan yana durur, grup adları görünmez.
-    /// </summary>
-    public static void Serit(RibbonControl serit)
+    /// <summary>Grafiklerin çerçevesi, eksen çizgileri ve çentikleri kaldırılır; yalnız ince yatay çizgiler kalır.</summary>
+    public static void Grafik(ChartControl grafik)
     {
-        serit.RibbonStyle = RibbonControlStyle.Office365;
-        serit.CommandLayout = CommandLayout.Simplified;
-        serit.ShowPageHeadersMode = ShowPageHeadersMode.Hide;
-        serit.AllowMinimizeRibbon = false;
-        serit.ShowExpandCollapseButton = DefaultBoolean.False;
-        serit.ShowDisplayOptionsMenuButton = DefaultBoolean.False;
-        serit.ShowMoreCommandsButton = DefaultBoolean.False;
-        serit.DrawGroupsBorderMode = DefaultBoolean.False;
-
-        // Sade şeritte düğmeler simge + yazı olarak görünsün (yalnız simge anlaşılmıyor).
-        foreach (BarItem oge in serit.Items)
+        var r = Renkler.Simdiki;
+        grafik.BorderOptions.Visibility = DefaultBoolean.False;
+        grafik.BackColor = r.Kart;
+        grafik.AppearanceNameSerializable = string.Empty;
+        foreach (Series seri in grafik.Series)
         {
-            if (oge is BarButtonItem or BarCheckItem or BarSubItem or BarEditItem)
-                oge.RibbonStyle = RibbonItemStyles.SmallWithText;
+            // Dilimleri ayrı renkte olan halka grafiğin rengi veriden gelir.
+            if (seri.View is not PieSeriesViewBase)
+                seri.View.Color = r.Vurgu;
         }
+        grafik.Legend.BackColor = r.Kart;
+        grafik.Legend.TextColor = r.Yazi;
+        grafik.Legend.Border.Visibility = DefaultBoolean.False;
+        if (grafik.Diagram is not XYDiagram diyagram)
+            return;
+        diyagram.DefaultPane.BorderVisible = false;
+        diyagram.DefaultPane.BackColor = r.Kart;
+        foreach (var eksen in new AxisBase[] { diyagram.AxisX, diyagram.AxisY })
+        {
+            if (eksen is not Axis2D e)
+                continue;
+            e.Tickmarks.Visible = false;
+            e.Tickmarks.MinorVisible = false;
+            e.Color = r.Kart;
+            e.Label.TextColor = r.Silik;
+            e.GridLines.Color = r.Ayrac;
+            e.InterlacedColor = r.Kart;
+        }
+        diyagram.AxisY.Interlaced = false;
     }
 
     /// <summary>
@@ -88,16 +85,45 @@ internal static class ModernGorunum
             return;
         Uygulananlar.Add(gorunum, new object());
 
+        var r = Renkler.Simdiki;
+        gorunum.BorderStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder;
         gorunum.OptionsView.ShowVerticalLines = DefaultBoolean.False;
         gorunum.OptionsView.ShowIndicator = false;
         gorunum.OptionsView.EnableAppearanceEvenRow = false;
         gorunum.OptionsView.EnableAppearanceOddRow = false;
         gorunum.FocusRectStyle = DrawFocusRectStyle.None;
         gorunum.OptionsSelection.EnableAppearanceFocusedCell = false;
-        gorunum.RowHeight = (int)Math.Ceiling(WindowsFormsSettings.DefaultFont.GetHeight() * 2.1f);
-        gorunum.ColumnPanelRowHeight = (int)Math.Ceiling(WindowsFormsSettings.DefaultFont.GetHeight() * 2.2f);
-        gorunum.Appearance.HeaderPanel.FontStyleDelta = FontStyle.Bold;
+        gorunum.RowHeight = (int)Math.Ceiling(WindowsFormsSettings.DefaultFont.GetHeight() * 2.5f);
+        gorunum.ColumnPanelRowHeight = (int)Math.Ceiling(WindowsFormsSettings.DefaultFont.GetHeight() * 2.4f);
+        var baslik = gorunum.Appearance.HeaderPanel;
+        baslik.Font = new Font(Renkler.KalinYaziTipi, TemaYoneticisi.Yazi(9.25f));
+        baslik.ForeColor = r.Soluk;
+        baslik.BackColor = r.Kart;
+        baslik.Options.UseForeColor = baslik.Options.UseBackColor = true;
+        gorunum.Appearance.HorzLine.BackColor = r.Ayrac;
+        gorunum.Appearance.Empty.BackColor = r.Kart;
+        gorunum.Appearance.Row.BackColor = r.Kart;
+        gorunum.Appearance.Row.ForeColor = r.Yazi;
+        // Seçili satır açık mor; tablo odakta olmasa da aynı renkte kalır.
+        foreach (var secili in new[] { gorunum.Appearance.FocusedRow, gorunum.Appearance.HideSelectionRow, gorunum.Appearance.SelectedRow })
+        {
+            secili.BackColor = r.VurguZemin;
+            secili.ForeColor = r.Yazi;
+            secili.Options.UseBackColor = secili.Options.UseForeColor = true;
+        }
 
+        // Sütun başlıkları düz çizilir: zemin, yazı, sıralama işareti ve altta ince çizgi.
+        gorunum.CustomDrawColumnHeader += (_, e) =>
+        {
+            if (e.Column == null)
+                return;
+            e.Cache.FillRectangle(r.Kart, e.Bounds);
+            e.Cache.FillRectangle(r.Ayrac, new Rectangle(e.Bounds.X, e.Bounds.Bottom - 1, e.Bounds.Width, 1));
+            e.Info.Appearance.DrawString(e.Cache, e.Info.Caption, e.Info.CaptionRect);
+            // Sıralama oku ve süzgeç düğmesi; çizim alanı (Cache) verilmeden çizilirse hata oluşur.
+            e.Info.InnerElements.DrawObjects(e.Info, e.Cache, Point.Empty);
+            e.Handled = true;
+        };
         gorunum.CustomDrawCell += (_, e) =>
         {
             if (e.RowHandle < 0 || e.Column == null)
@@ -165,8 +191,8 @@ internal static class ModernGorunum
         bool koyu = TemaYoneticisi.KoyuMu;
         var font = e.Appearance.GetFont();
         var olcu = Size.Ceiling(e.Cache.CalcTextSize(metin, font));
-        int yukseklik = Math.Min(e.Bounds.Height - 6, olcu.Height + 6);
-        int genislik = Math.Min(e.Bounds.Width - 8, olcu.Width + 14);
+        int yukseklik = Math.Min(e.Bounds.Height - 6, olcu.Height + TemaYoneticisi.Px(5));
+        int genislik = Math.Min(e.Bounds.Width - 8, olcu.Width + TemaYoneticisi.Px(18));
         if (genislik <= 0 || yukseklik <= 0)
             return;
         var kutu = new Rectangle(e.Bounds.X + 4, e.Bounds.Y + (e.Bounds.Height - yukseklik) / 2, genislik, yukseklik);
@@ -177,7 +203,7 @@ internal static class ModernGorunum
         e.Cache.FillRoundedRectangle(Color.FromArgb(koyu ? 70 : 34, renk), kutu, new CornerRadius(yukseklik / 2));
         e.Cache.SmoothingMode = eskiYumusatma;
 
-        var yaziRengi = koyu ? Karistir(renk, Color.White, 0.45f) : Karistir(renk, Color.Black, 0.15f);
+        var yaziRengi = koyu ? Karistir(renk, Color.White, 0.4f) : Karistir(renk, Color.Black, 0.22f);
         using var bicim = new StringFormat(StringFormatFlags.NoWrap)
         {
             Alignment = StringAlignment.Center,
@@ -188,13 +214,72 @@ internal static class ModernGorunum
         e.Handled = true;
     }
 
+    /// <summary>Hücreye, oran (0-1) kadar dolu renkli bir çubuk ve sağına değerini çizer (risk puanı, arıza olasılığı).</summary>
+    public static void CubukCiz(RowCellCustomDrawEventArgs e, double oran, Color renk, string metin)
+    {
+        var r = Renkler.Simdiki;
+        e.Appearance.FillRectangle(e.Cache, e.Bounds);
+        int bosluk = TemaYoneticisi.Px(6), sayiAlani = TemaYoneticisi.Px(40), kalinlik = TemaYoneticisi.Px(6);
+        var cubuk = new Rectangle(e.Bounds.X + bosluk, e.Bounds.Y + (e.Bounds.Height - kalinlik) / 2,
+                                  Math.Min(TemaYoneticisi.Px(70), e.Bounds.Width - sayiAlani - 2 * bosluk), kalinlik);
+        if (cubuk.Width > kalinlik)
+        {
+            var kose = new CornerRadius(kalinlik / 2);
+            var eski = e.Cache.SmoothingMode;
+            e.Cache.SmoothingMode = SmoothingMode.AntiAlias;
+            e.Cache.FillRoundedRectangle(r.Kenar, cubuk, kose);
+            int dolu = Math.Clamp((int)(cubuk.Width * oran), kalinlik, cubuk.Width);
+            e.Cache.FillRoundedRectangle(renk, new Rectangle(cubuk.Location, new Size(dolu, kalinlik)), kose);
+            e.Cache.SmoothingMode = eski;
+        }
+        using var bicim = new StringFormat(StringFormatFlags.NoWrap) { LineAlignment = StringAlignment.Center };
+        e.Cache.DrawString(metin, e.Appearance.GetFont(), r.Yazi, new Rectangle(cubuk.Right + bosluk, e.Bounds.Y, sayiAlani, e.Bounds.Height), bicim);
+        e.Handled = true;
+    }
+
+    /// <summary>
+    /// Hücreye iki satır yazar: üstte kalın ana bilgi, altta soluk ek bilgi. Simge verilirse solda açık renkli bir
+    /// kutunun içinde gösterilir (ekipman listesinde risk renginde altıgen).
+    /// </summary>
+    public static void IkiSatirCiz(RowCellCustomDrawEventArgs e, string ust, string alt, Font kalinYazi, SvgImage? simge = null, Color? kutuRengi = null)
+    {
+        var r = Renkler.Simdiki;
+        e.Appearance.FillRectangle(e.Cache, e.Bounds);
+        int x = e.Bounds.X + TemaYoneticisi.Px(6);
+        if (simge != null)
+        {
+            int kutu = TemaYoneticisi.Px(36), resim = TemaYoneticisi.Px(22);
+            var alan = new Rectangle(x, e.Bounds.Y + (e.Bounds.Height - kutu) / 2, kutu, kutu);
+            var eski = e.Cache.SmoothingMode;
+            e.Cache.SmoothingMode = SmoothingMode.AntiAlias;
+            e.Cache.FillRoundedRectangle(kutuRengi ?? r.VurguZemin, alan, new CornerRadius(TemaYoneticisi.Px(11)));
+            e.Cache.SmoothingMode = eski;
+            e.Cache.DrawSvgImage(simge, new Rectangle(alan.X + (kutu - resim) / 2, alan.Y + (kutu - resim) / 2, resim, resim), null);
+            x = alan.Right + TemaYoneticisi.Px(11);
+        }
+
+        var altYazi = e.Appearance.GetFont();
+        int ustBoy = (int)Math.Ceiling(e.Cache.CalcTextSize("Ğy", kalinYazi).Height), altBoy = (int)Math.Ceiling(e.Cache.CalcTextSize("Ğy", altYazi).Height);
+        int y = e.Bounds.Y + (e.Bounds.Height - ustBoy - altBoy) / 2, genislik = e.Bounds.Right - x - TemaYoneticisi.Px(4);
+        if (genislik > 0)
+        {
+            using var bicim = new StringFormat(StringFormatFlags.NoWrap) { Trimming = StringTrimming.EllipsisCharacter };
+            e.Cache.DrawString(ust, kalinYazi, e.Appearance.ForeColor, new Rectangle(x, y, genislik, ustBoy), bicim);
+            e.Cache.DrawString(alt, altYazi, r.Soluk, new Rectangle(x, y + ustBoy, genislik, altBoy), bicim);
+        }
+        e.Handled = true;
+    }
+
     /// <summary>Formun ana düğmesi (Kaydet, Giriş Yap) temanın vurgu rengiyle doldurulur.</summary>
     public static void BirincilDugme(SimpleButton dugme)
     {
-        dugme.Appearance.BackColor = DXSkinColors.FillColors.Primary;
-        dugme.Appearance.ForeColor = Color.White;
-        dugme.Appearance.Options.UseBackColor = true;
-        dugme.Appearance.Options.UseForeColor = true;
+        var r = Renkler.Simdiki;
+        foreach (var (gorunum, zemin) in new[] { (dugme.Appearance, r.Vurgu), (dugme.AppearanceHovered, r.VurguUzerinde), (dugme.AppearancePressed, r.VurguUzerinde) })
+        {
+            gorunum.BackColor = zemin;
+            gorunum.ForeColor = r.VurguYazi;
+            gorunum.Options.UseBackColor = gorunum.Options.UseForeColor = true;
+        }
     }
 
     public static Color Karistir(Color a, Color b, float oran) => Color.FromArgb(
