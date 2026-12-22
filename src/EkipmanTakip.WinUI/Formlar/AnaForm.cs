@@ -1,8 +1,8 @@
-using DevExpress.XtraBars;
-using DevExpress.XtraBars.FluentDesignSystem;
-using DevExpress.XtraBars.Navigation;
+using DevExpress.Utils;
+using DevExpress.Utils.Menu;
 using DevExpress.XtraEditors;
 using DevExpress.XtraSplashScreen;
+using EkipmanTakip.Business.Concrete;
 using EkipmanTakip.Business.Guvenlik;
 using EkipmanTakip.WinUI.Altyapi;
 using EkipmanTakip.WinUI.Kontroller;
@@ -11,27 +11,66 @@ using EkipmanTakip.WinUI.Moduller;
 namespace EkipmanTakip.WinUI.Formlar;
 
 /// <summary>
-/// Uygulamanın ana penceresi: solda gezinme menüsü, sağda seçili ekran (modül).
-/// Aynı anda tek bir modül açıktır; menüden seçim yapılınca içerik değişir.
+/// Uygulamanın ana penceresi: solda menü, üstte arama ve hızlı düğmeler, ortada seçili ekran (modül).
+/// Başlık çubuğu DevExpress'in HTML/CSS şablonuyla çizilir (DirectXForm). Aynı anda tek bir modül açıktır.
 /// </summary>
-public partial class AnaForm : FluentDesignForm
+public partial class AnaForm : DirectXForm
 {
-    /// <summary>Menüdeki her öğenin hangi modülü açtığı ve hangi yetkiyi gerektirdiği.</summary>
-    private readonly Dictionary<AccordionControlElement, (Func<ModulKontrolu> Olustur, Yetki Yetki)> _moduller;
+    /// <summary>Menüdeki bütün ekranlar: hangi modülü açtığı ve hangi yetkiyi gerektirdiği.</summary>
+    private static readonly MenuOgesi[] TumEkranlar =
+    {
+        new(Ekranlar.Gosterge, "Gösterge", "", Ikonlar.AnaSayfa, Yetki.GostergePaneli, () => new GostergePaneliModulu()),
+        new(Ekranlar.Ekipmanlar, "Ekipmanlar", "Ekipman", Ikonlar.Ekipman, Yetki.EkipmanGoruntuleme, () => new EkipmanlarModulu()),
+        new(Ekranlar.Kategoriler, "Kategoriler", "Ekipman", Ikonlar.Kategori, Yetki.EkipmanYonetimi, () => new KategorilerModulu()),
+        new(Ekranlar.Lokasyonlar, "Lokasyonlar", "Ekipman", Ikonlar.Lokasyon, Yetki.EkipmanYonetimi, () => new LokasyonlarModulu()),
+        new(Ekranlar.Arizalar, "Arızalar", "Arıza ve bakım", Ikonlar.Ariza, Yetki.ArizaBildirme, () => new ArizaKayitlariModulu()),
+        new(Ekranlar.BakimPlanlari, "Bakım planları", "Arıza ve bakım", Ikonlar.BakimPlani, Yetki.BakimYonetimi, () => new BakimPlanlariModulu()),
+        new(Ekranlar.BakimKayitlari, "Bakım kayıtları", "Arıza ve bakım", Ikonlar.BakimKaydi, Yetki.BakimYonetimi, () => new BakimKayitlariModulu()),
+        new(Ekranlar.Risk, "Risk değerlendirme", "Analiz ve yönetim", Ikonlar.Risk, Yetki.RiskDegerlendirme, () => new RiskDegerlendirmeModulu()),
+        new(Ekranlar.YapayZeka, "Yapay zeka tahmini", "Analiz ve yönetim", Ikonlar.YapayZeka, Yetki.YapayZeka, () => new YapayZekaModulu()),
+        new(Ekranlar.Raporlar, "Raporlar", "Analiz ve yönetim", Ikonlar.Rapor, Yetki.Raporlar, () => new RaporlarModulu()),
+        new(Ekranlar.Kullanicilar, "Kullanıcılar", "Analiz ve yönetim", Ikonlar.Kullanici, Yetki.KullaniciYonetimi, () => new KullanicilarModulu()),
+    };
 
+    private const string BaslikStili = """
+        .cerceve{width:100%;height:100%;display:flex;flex-direction:column;background-color:~Zemin;border:1px solid ~Kenar;font-family:'~YaziTipi';font-size:13px;color:~Yazi;}
+        .baslik{display:flex;height:60px;min-height:60px;}
+        .sol{display:flex;align-items:center;height:60px;padding:0px 0px 0px 19px;}
+        .logo{width:34px;height:34px;}
+        .marka{margin-left:11px;font-family:'~KalinTip';font-size:15px;}
+        .orta{display:flex;align-items:center;flex-grow:1;height:60px;padding:0px 8px 0px 12px;}
+        .mn{display:flex;align-items:center;justify-content:center;width:38px;height:38px;margin-right:10px;border-radius:19px;}
+        .mn:hover{background-color:~Plan;}
+        .ara{display:flex;align-items:center;width:390px;height:38px;padding:0px 14px 0px 14px;background-color:~Kart;border:1px solid ~Kenar;border-radius:20px;color:~Silik;}
+        .ara:hover{border:1px solid ~Vurgu;}
+        .ay{margin-left:10px;}
+        .tus{font-size:11px;padding:1px 6px;border:1px solid ~Kenar;border-radius:5px;}
+        .bos{flex-grow:1;}
+        .i{width:18px;height:18px;}
+        .iw{width:15px;height:15px;}
+        .bt{display:flex;align-items:center;height:38px;padding:0px 15px;margin-left:8px;border:1px solid ~Kenar;border-radius:20px;background-color:~Kart;color:~MenuYazi;font-family:'~KalinTip';}
+        .bt:hover{background-color:~Uzerinde;}
+        .bti{padding:0px 10px;}
+        .acik{background-color:~VurguZemin;border:1px solid ~VurguZemin;color:~VurguKoyu;}
+        .ia{margin-left:8px;}
+        .p{display:flex;align-items:center;justify-content:center;width:40px;height:32px;margin-left:2px;border-radius:7px;}
+        .p1{margin-left:14px;}
+        .p:hover{background-color:~Kenar;}
+        .pk:hover{background-color:~KirmiziZemin;}
+        .icerik{flex-grow:1;}
+        """;
+
+    private readonly List<MenuOgesi> _ekranlar;
+    private readonly KenarMenu menu;
+    private readonly SvgImageCollection _baslikResimleri = new();
+    private DurumCubugu _durumCubugu = null!;
     private ModulKontrolu? _aktifModul;
+
+    // Açılmış ekranlar saklanır; aynı ekrana dönülünce baştan kurulmaz, hemen görünür ve verisi arkada yenilenir.
+    private readonly Dictionary<string, ModulKontrolu> _acikEkranlar = new();
 
     // Sağdaki asistan paneli; ilk açılışta oluşturulur.
     private AsistanPaneli? _asistanPaneli;
-    private readonly BarCheckItem btnAsistan = new() { Caption = "Asistan", Name = "btnAsistan" };
-
-    // Üst çubuktaki kullanıcı adı: tıklanınca "Şifremi Değiştir" menüsü açılır.
-    private readonly BarSubItem mnuKullanici = new() { Name = "mnuKullanici" };
-    private readonly BarButtonItem btnSifremiDegistir = new() { Caption = "Şifremi Değiştir", Name = "btnSifremiDegistir" };
-
-    // Görünüm: yazı boyutu menüsü ve açık / koyu tema düğmesi.
-    private readonly BarSubItem mnuYaziBoyutu = new() { Name = "mnuYaziBoyutu", Caption = "Yazı boyutu", Hint = "Yazı boyutu" };
-    private readonly BarCheckItem btnKoyuTema = new() { Name = "btnKoyuTema", Caption = "Koyu tema" };
 
     // Açılışta gösterilecek ekran (yazı boyutu değişip pencere yeniden açılınca aynı ekrana dönülür).
     private readonly string? _acilacakModul;
@@ -42,121 +81,195 @@ public partial class AnaForm : FluentDesignForm
     /// <summary>Yazı boyutu değiştiyse true: Program ana pencereyi aynı oturumla yeniden açar.</summary>
     public bool YenidenAcilsin { get; private set; }
 
-    /// <summary>Açık olan ekranın menü öğesi adı (pencere yeniden açılınca bu ekrana dönülür).</summary>
+    /// <summary>Açık olan ekranın kimliği (pencere yeniden açılınca bu ekrana dönülür).</summary>
     public string? AcikModulAdi { get; private set; }
 
-    /// <param name="acilacakModul">Açılışta gösterilecek menü öğesinin adı; null ise Gösterge Paneli.</param>
+    private bool AsistanAcik => _asistanPaneli is { Visible: true };
+
+    /// <param name="acilacakModul">Açılışta gösterilecek ekranın kimliği; null ise Gösterge.</param>
     public AnaForm(string? acilacakModul = null)
     {
         InitializeComponent();
         _acilacakModul = acilacakModul;
-
-        // Sol menü masaüstü arka planını yarı saydam göstermesin; açık ve koyu temada temanın kendi rengiyle çizilsin.
-        EnableAcrylicAccent = false;
-
-        // Sol menünün yazıları da seçilen yazı boyutuna göre büyür.
-        int fark = (int)Math.Round(TemaYoneticisi.Yazi(9f) - 9f);
-        menu.Appearance.Item.Default.FontSizeDelta = fark;
-        menu.Appearance.Group.Default.FontSizeDelta = fark;
-
-        // Modüller alanı tamamen doldurur; kaydırma çubuğuna gerek yok. Hızlı ekran değişiminde
-        // içerik yana kaymasın diye kaydırma kapatılır.
-        anaKonteyner.AutoScroll = false;
-
-        _moduller = new()
+        IconOptions.SvgImage = Ikonlar.Logo();
+        HtmlImages = _baslikResimleri;
+        HtmlElementMouseClick += (_, e) =>
         {
-            [elmGostergePaneli] = (() => new GostergePaneliModulu(), Yetki.GostergePaneli),
-            [elmEkipmanlar] = (() => new EkipmanlarModulu(), Yetki.EkipmanGoruntuleme),
-            [elmKategoriler] = (() => new KategorilerModulu(), Yetki.EkipmanYonetimi),
-            [elmLokasyonlar] = (() => new LokasyonlarModulu(), Yetki.EkipmanYonetimi),
-            [elmArizalar] = (() => new ArizaKayitlariModulu(), Yetki.ArizaBildirme),
-            [elmBakimPlanlari] = (() => new BakimPlanlariModulu(), Yetki.BakimYonetimi),
-            [elmBakimKayitlari] = (() => new BakimKayitlariModulu(), Yetki.BakimYonetimi),
-            [elmRisk] = (() => new RiskDegerlendirmeModulu(), Yetki.RiskDegerlendirme),
-            [elmYapayZeka] = (() => new YapayZekaModulu(), Yetki.YapayZeka),
-            [elmRaporlar] = (() => new RaporlarModulu(), Yetki.Raporlar),
-            [elmKullanicilar] = (() => new KullanicilarModulu(), Yetki.KullaniciYonetimi),
+            // Düğmenin içindeki simgeye veya yazıya tıklanınca da düğme çalışsın.
+            if (e.Button == MouseButtons.Left)
+                BaslikTiklandi(HtmlKutu.TiklananKimlik(e.Element));
         };
 
-        IkonlariAyarla();
-        YetkileriUygula();
+        // Kullanıcının yetkisi olmayan ekranlar menüye hiç konmaz.
+        _ekranlar = TumEkranlar.Where(o => Oturum.Ornek.YetkiliMi(o.Yetki)).ToList();
+        menu = new KenarMenu(_ekranlar, KullaniciTercihleri.Yukle().MenuDar);
+        menu.EkranSecildi += async (_, kimlik) => await ModulAcAsync(new EkranIstegi(kimlik));
+        menu.KullaniciTiklandi += (_, _) => KullaniciMenusunuGoster();
+        govde.Controls.Add(menu);
+        govde.Controls.SetChildIndex(menu, govde.Controls.Count - 1);
 
-        var kullanici = Oturum.Ornek.AktifKullanici;
-        lblKullanici.Caption = $"{kullanici.AdSoyad}  ({kullanici.Rol.GorunenAd()})";
-
-        // Kullanıcı adı yazısının yerine aynı görünümde, tıklanınca menü açan bir öğe konur.
-        mnuKullanici.Caption = lblKullanici.Caption;
-        mnuKullanici.ImageOptions.SvgImage = Ikonlar.Getir(Ikonlar.Kullanici);
-        mnuKullanici.PaintStyle = BarItemPaintStyle.CaptionGlyph;
-        btnSifremiDegistir.ImageOptions.SvgImage = Ikonlar.Getir(Ikonlar.Kilit);
-        btnSifremiDegistir.ItemClick += (_, _) => SifremiDegistir();
-        baslikCubugu.Items.AddRange(new BarItem[] { mnuKullanici, btnSifremiDegistir });
-        mnuKullanici.ItemLinks.Add(btnSifremiDegistir);
-        int sira = baslikCubugu.TitleItemLinks.IndexOf(lblKullanici.Links[0]);
-        baslikCubugu.TitleItemLinks.Insert(sira, mnuKullanici);
-        baslikCubugu.TitleItemLinks.Remove(lblKullanici.Links[0]);
-
-        // Üst çubukta, kullanıcı adının soluna "Asistan" düğmesi (her ekranda kullanılabilir).
-        btnAsistan.ImageOptions.SvgImage = Ikonlar.Getir(Ikonlar.Asistan);
-        btnAsistan.PaintStyle = BarItemPaintStyle.CaptionGlyph;
-        btnAsistan.CheckedChanged += async (_, _) => await AsistaniGosterAsync(btnAsistan.Checked);
-        baslikCubugu.Items.Add(btnAsistan);
-        baslikCubugu.TitleItemLinks.Insert(0, btnAsistan);
-
-        GorunumDugmeleriniHazirla();
-
-        // Sol menü mavi (üst çubukla aynı renk); seçili sayfa parlak mavi zeminle gösterilir.
-        KenarMenuGorunumu.Hazirla(menu);
-
-        // Alt durum çubuğu (veritabanı bağlantısı, kullanıcı, oturum süresi) pencerenin tüm genişliğini kaplar.
-        var durumCubugu = new DurumCubugu { Name = "durumCubugu" };
-        Controls.Add(durumCubugu);
-        Controls.SetChildIndex(durumCubugu, Controls.Count - 1);
+        GorunumuUygula();
     }
 
-    /// <summary>Üst çubuğa, Çıkış Yap'ın soluna yazı boyutu menüsü ve açık / koyu tema düğmesi eklenir.</summary>
-    private void GorunumDugmeleriniHazirla()
+    // ---- Üst çubuk ----
+
+    /// <summary>Üst çubuğu, durum çubuğunu ve menüyü seçili temanın renkleriyle (yeniden) çizer.</summary>
+    private void GorunumuUygula()
     {
-        mnuYaziBoyutu.ImageOptions.SvgImage = Ikonlar.Getir(Ikonlar.YaziBoyutu);
-        mnuYaziBoyutu.PaintStyle = BarItemPaintStyle.CaptionGlyph;
-        baslikCubugu.Items.Add(mnuYaziBoyutu);
+        anaKonteyner.Appearance.BackColor = Renkler.Simdiki.Zemin;
+        anaKonteyner.Appearance.Options.UseBackColor = true;
+        BaslikCubugunuCiz();
+        menu.Ciz();
+
+        _durumCubugu?.Dispose();
+        _durumCubugu = new DurumCubugu { Name = "durumCubugu" };
+        govde.Controls.Add(_durumCubugu);
+        govde.Controls.SetChildIndex(_durumCubugu, 1); // menünün sağında, ekranın altında
+    }
+
+    private void BaslikCubugunuCiz()
+    {
+        var r = Renkler.Simdiki;
+        string asistan = AsistanAcik ? "bt acik" : "bt";
+        bool koyu = TemaYoneticisi.KoyuMu;
+        HtmlTemplate.Styles = Renkler.Uygula(BaslikStili);
+        HtmlTemplate.Template =
+            "<div class='cerceve' id='frame'><div class='baslik' id='titlebar'>" +
+            $"<div class='sol' style='width:{TemaYoneticisi.Css(menu.Genislik - 19)}px'>{Resim("logo", "logo")}{(menu.Dar ? "" : "<div class='marka'>Ekipman Takip</div>")}</div><div class='orta'>" +
+            $"<div class='mn' id='btnMenu' title='{(menu.Dar ? "Menüyü genişlet" : "Menüyü daralt")} (Ctrl+B)'>{Resim(Ikonlar.Menu, "i", r.MenuYazi)}</div>" +
+            $"<div class='ara' id='btnAra'>{Resim(Ikonlar.Ara, "i", r.Silik)}<div class='ay'>Ekipman, arıza veya ekran ara</div><div class='bos'></div><div class='tus'>Ctrl K</div></div>" +
+            "<div class='bos'></div>" +
+            $"<div class='{asistan}' id='btnAsistan'>{Resim(Ikonlar.Asistan, "i", AsistanAcik ? r.VurguKoyu : r.MenuYazi)}<div class='ia'>Asistan</div></div>" +
+            $"<div class='bt bti' id='btnTema' title='{(koyu ? "Açık temaya geç" : "Koyu temaya geç")}'>{Resim(koyu ? Ikonlar.AcikTema : Ikonlar.KoyuTema, "i", r.MenuYazi)}</div>" +
+            $"<div class='p p1' id='minimizebutton'>{Resim(Ikonlar.Kucult, "iw", r.MenuYazi)}</div>" +
+            $"<div class='p' id='maximizebutton'>{Resim(Ikonlar.Buyut, "iw", r.MenuYazi)}</div>" +
+            $"<div class='p pk' id='closebutton'>{Resim(Ikonlar.Kapat, "iw", r.MenuYazi)}</div>" +
+            "</div></div><div class='icerik' id='content'></div></div>";
+    }
+
+    /// <summary>Üst çubukta kullanılacak simgeyi hazırlar ve HTML etiketini döndürür.</summary>
+    private string Resim(string ad, string sinif, Color? renk = null)
+    {
+        string anahtar = renk is { } c ? ad + Renkler.Metin(c)[1..] : ad;
+        if (!_baslikResimleri.ContainsKey(anahtar))
+            _baslikResimleri.Add(anahtar, renk is { } x ? Ikonlar.Getir(ad, x) : Ikonlar.Logo());
+        return $"<img src='{anahtar}' class='{sinif}'>";
+    }
+
+    private async void BaslikTiklandi(string? kimlik)
+    {
+        switch (kimlik)
+        {
+            case "btnMenu":
+                MenuyuDaraltGenislet();
+                break;
+            case "btnAra":
+                await AramaAcAsync();
+                break;
+            case "btnAsistan":
+                await AsistaniGosterAsync(!AsistanAcik);
+                break;
+            case "btnTema":
+                await TemayiDegistirAsync();
+                break;
+        }
+    }
+
+    /// <summary>Sol menü yalnız simgelere daralır veya yeniden açılır; seçim bir sonraki açılışta hatırlanır.</summary>
+    private void MenuyuDaraltGenislet()
+    {
+        govde.SuspendLayout();
+        menu.Dar = !menu.Dar;
+        govde.ResumeLayout();
+        BaslikCubugunuCiz();
+        var tercihler = KullaniciTercihleri.Yukle();
+        tercihler.MenuDar = menu.Dar;
+        tercihler.Kaydet();
+    }
+
+    /// <summary>Ctrl+K her ekranda hızlı aramayı açar, Ctrl+B menüyü daraltır.</summary>
+    protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+    {
+        if (keyData == (Keys.Control | Keys.K))
+        {
+            BeginInvoke(async () => await AramaAcAsync());
+            return true;
+        }
+        if (keyData == (Keys.Control | Keys.B))
+        {
+            MenuyuDaraltGenislet();
+            return true;
+        }
+        return base.ProcessCmdKey(ref msg, keyData);
+    }
+
+    private async Task AramaAcAsync()
+    {
+        using var pencere = new AramaPenceresi(_ekranlar);
+        // Pencere üst çubuktaki arama kutusunun olduğu yerde açılır.
+        pencere.Location = PointToScreen(new Point(menu.Width + TemaYoneticisi.Px(60), TemaYoneticisi.Px(6)));
+        if (pencere.ShowDialog(this) == DialogResult.OK && pencere.Secim is { } secim)
+            await ModulAcAsync(secim);
+    }
+
+    /// <summary>Açık / koyu renkler değişir; ekran yeni renklerle yeniden oluşturulur.</summary>
+    private async Task TemayiDegistirAsync()
+    {
+        TemaYoneticisi.KoyuTemaAyarla(!TemaYoneticisi.KoyuMu);
+        GorunumuUygula();
+        _asistanPaneli?.RenkleriUygula();
+        EkranlariBirak(); // eski renklerle çizilmiş ekranlar kullanılmaz
+        if (AcikModulAdi != null)
+            await ModulAcAsync(new EkranIstegi(AcikModulAdi));
+    }
+
+    private async Task AsistaniGosterAsync(bool goster)
+    {
+        if (_asistanPaneli == null)
+        {
+            if (!goster)
+                return;
+            _asistanPaneli = new AsistanPaneli(() => _aktifModul?.Baslik) { Dock = DockStyle.Right, Name = "asistanPaneli" };
+            _asistanPaneli.KapatIstendi += async (_, _) => await AsistaniGosterAsync(false);
+            govde.Controls.Add(_asistanPaneli);
+            govde.Controls.SetChildIndex(_asistanPaneli, 1); // ekran alanının sağına, menüden sonra yerleşir
+        }
+        _asistanPaneli.Visible = goster;
+        BaslikCubugunuCiz();
+        if (goster)
+        {
+            _asistanPaneli.SoruKutusunaOdaklan();
+            await _asistanPaneli.HazirlaAsync();
+        }
+    }
+
+    // ---- Kullanıcı menüsü ----
+
+    private void KullaniciMenusunuGoster()
+    {
+        var acilan = new DXPopupMenu();
+        DXMenuItem Oge(string ad, string ikon, Action islem)
+        {
+            var oge = new DXMenuItem(ad, (_, _) => islem());
+            oge.ImageOptions.SvgImage = Ikonlar.Getir(ikon);
+            return oge;
+        }
+
+        acilan.Items.Add(Oge("Şifremi değiştir", Ikonlar.Kilit, SifremiDegistir));
+        var boyutlar = new DXSubMenuItem("Yazı boyutu");
+        boyutlar.ImageOptions.SvgImage = Ikonlar.Getir(Ikonlar.YaziBoyutu);
         for (int i = 0; i < TemaYoneticisi.YaziBoyutlari.Length; i++)
         {
             int sira = i;
-            var secenek = new BarCheckItem
-            {
-                Caption = TemaYoneticisi.YaziBoyutlari[i].Ad,
-                Name = "btnYazi" + i,
-                GroupIndex = 1, // aynı anda tek seçenek işaretli olur
-                Checked = i == TemaYoneticisi.YaziBoyutu,
-            };
-            secenek.ItemClick += (_, _) => YaziBoyutunuDegistir(sira);
-            baslikCubugu.Items.Add(secenek);
-            mnuYaziBoyutu.ItemLinks.Add(secenek);
+            var secenek = new DXMenuCheckItem(TemaYoneticisi.YaziBoyutlari[i].Ad, i == TemaYoneticisi.YaziBoyutu);
+            secenek.CheckedChanged += (_, _) => YaziBoyutunuDegistir(sira);
+            boyutlar.Items.Add(secenek);
         }
-
-        btnKoyuTema.PaintStyle = BarItemPaintStyle.Standard;
-        btnKoyuTema.Checked = TemaYoneticisi.KoyuMu;
-        KoyuTemaDugmesiniGuncelle();
-        btnKoyuTema.CheckedChanged += (_, _) =>
-        {
-            TemaYoneticisi.KoyuTemaAyarla(btnKoyuTema.Checked);
-            KoyuTemaDugmesiniGuncelle();
-            KenarMenuGorunumu.Uygula(menu);
-        };
-        baslikCubugu.Items.Add(btnKoyuTema);
-
-        int cikisSirasi = baslikCubugu.TitleItemLinks.IndexOf(btnCikisYap.Links[0]);
-        baslikCubugu.TitleItemLinks.Insert(cikisSirasi, btnKoyuTema);
-        baslikCubugu.TitleItemLinks.Insert(cikisSirasi, mnuYaziBoyutu);
-    }
-
-    /// <summary>Koyu temadayken güneş (açığa geç), açık temadayken ay (koyuya geç) simgesi gösterilir.</summary>
-    private void KoyuTemaDugmesiniGuncelle()
-    {
-        bool koyu = btnKoyuTema.Checked;
-        btnKoyuTema.ImageOptions.SvgImage = Ikonlar.Getir(koyu ? Ikonlar.AcikTema : Ikonlar.KoyuTema);
-        btnKoyuTema.Hint = koyu ? "Açık temaya geç" : "Koyu temaya geç";
+        acilan.Items.Add(boyutlar);
+        var cikis = Oge("Çıkış yap", Ikonlar.Cikis, CikisYap);
+        cikis.BeginGroup = true;
+        acilan.Items.Add(cikis);
+        MenuManagerHelper.ShowMenu(acilan, LookAndFeel, null, menu, menu.PointToClient(MousePosition));
     }
 
     private void YaziBoyutunuDegistir(int sira)
@@ -169,59 +282,73 @@ public partial class AnaForm : FluentDesignForm
         Close();
     }
 
-    private async Task AsistaniGosterAsync(bool goster)
+    private void SifremiDegistir()
     {
-        if (_asistanPaneli == null)
-        {
-            if (!goster)
-                return;
-            _asistanPaneli = new AsistanPaneli(() => _aktifModul?.Baslik) { Dock = DockStyle.Right, Name = "asistanPaneli" };
-            _asistanPaneli.KapatIstendi += (_, _) => btnAsistan.Checked = false;
-            Controls.Add(_asistanPaneli);
-            Controls.SetChildIndex(_asistanPaneli, 1); // ekran alanının sağına, menüden sonra yerleşir
-        }
-        _asistanPaneli.Visible = goster;
-        if (goster)
-        {
-            _asistanPaneli.SoruKutusunaOdaklan();
-            await _asistanPaneli.HazirlaAsync();
-        }
+        using var form = new SifreFormu(Oturum.Ornek.AktifKullanici, sifirlama: false);
+        if (form.ShowDialog(this) == DialogResult.OK)
+            XtraMessageBox.Show(this, "Şifreniz değiştirildi. Bir sonraki girişte yeni şifrenizi kullanın.",
+                                "Şifremi Değiştir", MessageBoxButtons.OK, MessageBoxIcon.Information);
     }
+
+    private void CikisYap()
+    {
+        var cevap = XtraMessageBox.Show(this, "Oturumu kapatıp giriş ekranına dönmek istiyor musunuz?",
+                                        "Çıkış Yap", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+        if (cevap != DialogResult.Yes)
+            return;
+
+        Oturum.Ornek.Kapat();
+        OturumKapatildi = true;
+        Close();
+    }
+
+    // ---- Ekranlar ----
 
     private async void AnaForm_Load(object? sender, EventArgs e)
     {
-        var ilkEkran = _moduller.Keys.FirstOrDefault(o => o.Name == _acilacakModul && o.Visible) ?? elmGostergePaneli;
-        await ModulAcAsync(ilkEkran);
+        await ModulAcAsync(new EkranIstegi(_ekranlar.Any(o => o.Kimlik == _acilacakModul) ? _acilacakModul! : Ekranlar.Gosterge));
+        await EkranlariOnHazirlaAsync();
     }
 
-    private async void menu_ElementClick(object sender, ElementClickEventArgs e)
+    /// <summary>
+    /// İstenen ekranı gösterir, verilerini yükler ve varsa istenen kayda gider. Daha önce açılmış ekran yeniden
+    /// kullanılır; belirli bir kayda gidilecekse eski filtreler kaydı gizlemesin diye ekran baştan kurulur.
+    /// </summary>
+    private async Task ModulAcAsync(EkranIstegi istek)
     {
-        if (e.Element.Style == ElementStyle.Item)
-            await ModulAcAsync(e.Element);
-    }
-
-    /// <summary>Seçilen menü öğesinin modülünü oluşturur, ekrana yerleştirir ve verilerini yükler.</summary>
-    private async Task ModulAcAsync(AccordionControlElement oge)
-    {
-        if (!_moduller.TryGetValue(oge, out var tanim) || !Oturum.Ornek.YetkiliMi(tanim.Yetki))
+        if (_ekranlar.FirstOrDefault(o => o.Kimlik == istek.Kimlik) is not { } ekran)
             return;
 
-        var yeniModul = tanim.Olustur();
-        yeniModul.Dock = DockStyle.Fill;
+        ModulKontrolu? kayitli = null;
+        bool hazir = istek.Hedef == null && _acikEkranlar.TryGetValue(ekran.Kimlik, out kayitli);
+        var yeniModul = hazir ? kayitli! : EkranOlustur(ekran);
 
         anaKonteyner.SuspendLayout();
-        _aktifModul?.Dispose();
-        anaKonteyner.Controls.Clear();
-        anaKonteyner.Controls.Add(yeniModul);
+        var eskiModul = _aktifModul;
+        if (!hazir)
+        {
+            anaKonteyner.Controls.Add(yeniModul);
+            if (istek.Hedef == null)
+                _acikEkranlar[ekran.Kimlik] = yeniModul;
+        }
+        yeniModul.Visible = true;
+        yeniModul.BringToFront();
+        if (eskiModul != null && eskiModul != yeniModul)
+        {
+            if (_acikEkranlar.ContainsValue(eskiModul))
+                eskiModul.Visible = false;
+            else
+                eskiModul.Dispose();
+        }
         anaKonteyner.ResumeLayout();
 
         _aktifModul = yeniModul;
-        AcikModulAdi = oge.Name;
-        menu.SelectedElement = oge;
+        AcikModulAdi = ekran.Kimlik;
+        menu.Secili = ekran.Kimlik;
         Text = $"{yeniModul.Baslik} - Ekipman Takip Sistemi";
 
-        // Veriler yüklenirken modülün üstünde "yükleniyor" animasyonu gösterilir.
-        var yukleniyor = SplashScreenManager.ShowOverlayForm(anaKonteyner);
+        // İlk yükleme uzun sürerse "yükleniyor" animasyonu çıkar; kısa sürerse ekran boşuna yanıp sönmez.
+        var yukleniyor = hazir ? null : SplashScreenManager.ShowOverlayForm(anaKonteyner, YuklemeAyari);
         try
         {
             await yeniModul.YukleAsync();
@@ -231,39 +358,98 @@ public partial class AnaForm : FluentDesignForm
             // Yükleme bitmeden başka ekrana geçildiyse eski ekranın hatası gösterilmez.
             if (yeniModul == _aktifModul && !yeniModul.IsDisposed)
                 HataYoneticisi.Goster(ex, this);
+            return;
         }
         finally
         {
-            SplashScreenManager.CloseOverlayForm(yukleniyor);
+            if (yukleniyor != null)
+                SplashScreenManager.CloseOverlayForm(yukleniyor);
+        }
+
+        await MenuSayilariniYenileAsync();
+        if (istek.Hedef is { } hedef && yeniModul == _aktifModul && !yeniModul.IsDisposed)
+            await yeniModul.HedefeGitAsync(hedef);
+    }
+
+    private static readonly OverlayWindowOptions YuklemeAyari = new(startupDelay: 400, fadeIn: false, fadeOut: false);
+
+    private ModulKontrolu EkranOlustur(MenuOgesi ekran)
+    {
+        var modul = ekran.Olustur();
+        modul.Dock = DockStyle.Fill;
+        modul.EkranIstendi += (_, i) => BeginInvoke(async () => await ModulAcAsync(i));
+        modul.VeriDegisti += async (_, _) => await MenuSayilariniYenileAsync();
+        return modul;
+    }
+
+    /// <summary>
+    /// Kullanıcı ilk ekrana bakarken diğer ekranlar açık ekranın arkasında tek tek hazırlanır; menüden ilk kez
+    /// açıldıklarında da beklenmez. Rapor üretmek uzun sürdüğü için Raporlar ekranı en sona kalır.
+    /// </summary>
+    private async Task EkranlariOnHazirlaAsync()
+    {
+        foreach (var ekran in _ekranlar.OrderBy(o => o.Kimlik == Ekranlar.Raporlar))
+        {
+            await Task.Delay(150); // arada kullanıcının tıklamaları işlenir
+            if (IsDisposed)
+                return;
+            if (_acikEkranlar.ContainsKey(ekran.Kimlik))
+                continue;
+
+            var modul = EkranOlustur(ekran);
+            _acikEkranlar[ekran.Kimlik] = modul;
+            modul.ArkadaHazirlaniyor = true;
+            try
+            {
+                anaKonteyner.Controls.Add(modul);
+                modul.SendToBack();
+                await modul.YukleAsync();
+                if (!modul.IsDisposed && modul != _aktifModul)
+                    modul.Visible = false;
+            }
+            catch (Exception ex)
+            {
+                // Hazırlanamayan ekran menüden açılınca baştan kurulur; hata varsa o zaman gösterilir.
+                HataYoneticisi.Logla(ex);
+                if (modul != _aktifModul)
+                {
+                    _acikEkranlar.Remove(ekran.Kimlik);
+                    modul.Dispose();
+                }
+            }
+            finally
+            {
+                modul.ArkadaHazirlaniyor = false;
+            }
         }
     }
 
-    /// <summary>Kullanıcının yetkisi olmayan menü öğeleri gizlenir; içi boşalan gruplar da gizlenir.</summary>
-    private void YetkileriUygula()
+    /// <summary>Saklanan bütün ekranları kapatır.</summary>
+    private void EkranlariBirak()
     {
-        foreach (var (oge, tanim) in _moduller)
-            oge.Visible = Oturum.Ornek.YetkiliMi(tanim.Yetki);
-
-        foreach (AccordionControlElement grup in menu.Elements)
-            grup.Visible = grup.Elements.Cast<AccordionControlElement>().Any(o => o.Visible);
+        _aktifModul?.Dispose();
+        _aktifModul = null;
+        foreach (var modul in _acikEkranlar.Values)
+            modul.Dispose();
+        _acikEkranlar.Clear();
     }
 
-    private void IkonlariAyarla()
+    /// <summary>Menüdeki açık arıza ve geciken bakım sayılarını yeniler.</summary>
+    private async Task MenuSayilariniYenileAsync()
     {
-        IconOptions.SvgImage = Ikonlar.Logo();
-        elmGostergePaneli.ImageOptions.SvgImage = Ikonlar.Getir(Ikonlar.AnaSayfa);
-        elmEkipmanlar.ImageOptions.SvgImage = Ikonlar.Getir(Ikonlar.Ekipman);
-        elmKategoriler.ImageOptions.SvgImage = Ikonlar.Getir(Ikonlar.Kategori);
-        elmLokasyonlar.ImageOptions.SvgImage = Ikonlar.Getir(Ikonlar.Lokasyon);
-        elmArizalar.ImageOptions.SvgImage = Ikonlar.Getir(Ikonlar.Ariza);
-        elmBakimPlanlari.ImageOptions.SvgImage = Ikonlar.Getir(Ikonlar.BakimPlani);
-        elmBakimKayitlari.ImageOptions.SvgImage = Ikonlar.Getir(Ikonlar.BakimKaydi);
-        elmRisk.ImageOptions.SvgImage = Ikonlar.Getir(Ikonlar.Risk);
-        elmYapayZeka.ImageOptions.SvgImage = Ikonlar.Getir(Ikonlar.YapayZeka);
-        elmRaporlar.ImageOptions.SvgImage = Ikonlar.Getir(Ikonlar.Rapor);
-        elmKullanicilar.ImageOptions.SvgImage = Ikonlar.Getir(Ikonlar.Kullanici);
-        lblKullanici.ImageOptions.SvgImage = Ikonlar.Getir(Ikonlar.Kullanici);
-        btnCikisYap.ImageOptions.SvgImage = Ikonlar.Getir(Ikonlar.Cikis);
+        try
+        {
+            var (acikAriza, gecikenBakim) = await new GostergePaneliServisi().MenuSayilariAsync();
+            if (IsDisposed)
+                return;
+            menu.RozetAyarla(Ekranlar.Arizalar, acikAriza);
+            menu.RozetAyarla(Ekranlar.BakimPlanlari, gecikenBakim);
+        }
+        catch (Exception ex)
+        {
+            // Sayılar okunamazsa menü eski sayılarla kalır; asıl ekran kendi hatasını gösterir.
+            HataYoneticisi.Logla(ex);
+        }
     }
 
     /// <summary>
@@ -275,26 +461,9 @@ public partial class AnaForm : FluentDesignForm
         base.OnShown(e);
         if (WindowState == FormWindowState.Minimized)
             WindowState = FormWindowState.Maximized;
+        // Tam ekran açılışta başlık yüksekliği ekran ölçeği (%125 gibi) katılmadan hesaplanıyor; bir kez yenilenir.
+        HtmlTemplate.Template = string.Empty;
+        BaslikCubugunuCiz();
         Activate();
-    }
-
-    private void SifremiDegistir()
-    {
-        using var form = new SifreFormu(Oturum.Ornek.AktifKullanici, sifirlama: false);
-        if (form.ShowDialog(this) == DialogResult.OK)
-            XtraMessageBox.Show(this, "Şifreniz değiştirildi. Bir sonraki girişte yeni şifrenizi kullanın.",
-                                "Şifremi Değiştir", MessageBoxButtons.OK, MessageBoxIcon.Information);
-    }
-
-    private void btnCikisYap_ItemClick(object sender, ItemClickEventArgs e)
-    {
-        var cevap = XtraMessageBox.Show(this, "Oturumu kapatıp giriş ekranına dönmek istiyor musunuz?",
-                                        "Çıkış Yap", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
-        if (cevap != DialogResult.Yes)
-            return;
-
-        Oturum.Ornek.Kapat();
-        OturumKapatildi = true;
-        Close();
     }
 }

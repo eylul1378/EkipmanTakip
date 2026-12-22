@@ -79,7 +79,7 @@ internal static class Program
             LeftFooter = "YMH219 · Nesne Tabanlı Programlama",
             RightFooter = "Yükleniyor...",
             LoadingIndicatorType = FluentLoadingIndicatorType.Dots,
-            OpacityColor = TemaYoneticisi.MenuRengi, // üst çubuk ve sol menüyle aynı mavi
+            OpacityColor = TemaYoneticisi.AcilisRengi,
             Opacity = 255, // tamamen opak: arkadaki pencereler görünmesin
         };
         secenekler.LogoImageOptions.SvgImage = Ikonlar.Logo();

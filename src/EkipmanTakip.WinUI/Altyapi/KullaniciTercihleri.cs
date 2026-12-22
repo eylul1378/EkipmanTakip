@@ -3,7 +3,7 @@ using System.Text.Json;
 namespace EkipmanTakip.WinUI.Altyapi;
 
 /// <summary>
-/// Kullanıcının bilgisayara özel tercihleri (açık/koyu tema, yazı boyutu, son kullanıcı adı).
+/// Kullanıcının bilgisayara özel tercihleri (açık/koyu tema, yazı boyutu, menünün genişliği, son kullanıcı adı).
 /// %AppData%\EkipmanTakip\tercihler.json dosyasında saklanır.
 /// </summary>
 internal sealed class KullaniciTercihleri
@@ -16,6 +16,8 @@ internal sealed class KullaniciTercihleri
 
     /// <summary>0: Normal, 1: Büyük, 2: Çok büyük (bkz. TemaYoneticisi.YaziBoyutlari).</summary>
     public int YaziBoyutu { get; set; }
+    /// <summary>Sol menü daraltılmış (yalnız simgeler) mi.</summary>
+    public bool MenuDar { get; set; }
     public bool KullaniciAdiniHatirla { get; set; } = true;
     public string? SonKullaniciAdi { get; set; }
 
