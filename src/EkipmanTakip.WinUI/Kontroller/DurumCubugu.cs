@@ -13,9 +13,6 @@ namespace EkipmanTakip.WinUI.Kontroller;
 /// </summary>
 public class DurumCubugu : PanelControl
 {
-    private static readonly Color BagliRengi = Color.FromArgb(46, 160, 67);
-    private static readonly Color BaglantiYokRengi = Color.FromArgb(220, 53, 69);
-
     private readonly SistemDurumuServisi _servis = new();
     private readonly LabelControl _lblVeritabani = Etiket(Ikonlar.Veritabani);
     private readonly LabelControl _lblBaglanti = Etiket(null);
@@ -30,8 +27,10 @@ public class DurumCubugu : PanelControl
         BorderStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder;
         Height = (int)Math.Ceiling(WindowsFormsSettings.DefaultFont.GetHeight()) + 14;
         Padding = new Padding(12, 0, 12, 0);
+        Appearance.BackColor = Renkler.Simdiki.Zemin;
+        Appearance.Options.UseBackColor = true;
 
-        _lblSurum.Appearance.ForeColor = DXSkinColors.ForeColors.DisabledText;
+        _lblSurum.Appearance.ForeColor = Renkler.Simdiki.Silik;
         var surum = typeof(DurumCubugu).Assembly.GetName().Version;
         _lblSurum.Text = $"Ekipman Takip Sistemi  v{surum?.Major}.{surum?.Minor}";
 
@@ -75,7 +74,7 @@ public class DurumCubugu : PanelControl
         if (IsDisposed)
             return;
         _lblBaglanti.Text = bagli ? "●  Bağlı" : "●  Bağlantı yok";
-        _lblBaglanti.Appearance.ForeColor = bagli ? BagliRengi : BaglantiYokRengi;
+        _lblBaglanti.Appearance.ForeColor = bagli ? Renkler.Simdiki.Yesil : Renkler.Simdiki.Kirmizi;
     }
 
     protected override void Dispose(bool disposing)
@@ -83,6 +82,15 @@ public class DurumCubugu : PanelControl
         if (disposing)
             _zamanlayici.Dispose();
         base.Dispose(disposing);
+    }
+
+    /// <summary>Dar pencerede sürüm yazısı diğer bilgilerin üstüne binmesin diye gizlenir.</summary>
+    protected override void OnLayout(LayoutEventArgs e)
+    {
+        base.OnLayout(e);
+        bool sigiyor = _lblOturum.Right + _lblSurum.PreferredSize.Width + Padding.Horizontal < Width;
+        if (_lblSurum.Visible != sigiyor)
+            _lblSurum.Visible = sigiyor;
     }
 
     private static LabelControl Etiket(string? ikon)
@@ -94,6 +102,7 @@ public class DurumCubugu : PanelControl
             Padding = new Padding(4, 0, 4, 0),
         };
         etiket.Appearance.TextOptions.VAlignment = VertAlignment.Center;
+        etiket.Appearance.ForeColor = Renkler.Simdiki.Soluk;
         if (ikon != null)
         {
             etiket.ImageOptions.SvgImage = Ikonlar.Getir(ikon);
@@ -107,7 +116,7 @@ public class DurumCubugu : PanelControl
     private static LabelControl Ayrac()
     {
         var ayrac = new LabelControl { Dock = DockStyle.Left, AutoSizeMode = LabelAutoSizeMode.Horizontal, Text = "|", Padding = new Padding(10, 0, 10, 0) };
-        ayrac.Appearance.ForeColor = DXSkinColors.ForeColors.DisabledText;
+        ayrac.Appearance.ForeColor = Renkler.Simdiki.Silik;
         return ayrac;
     }
 }

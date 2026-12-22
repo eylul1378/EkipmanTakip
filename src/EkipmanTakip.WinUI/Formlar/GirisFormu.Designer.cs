@@ -28,51 +28,36 @@ namespace EkipmanTakip.WinUI.Formlar
             this.btnGiris = new DevExpress.XtraEditors.SimpleButton();
             this.btnCikis = new DevExpress.XtraEditors.SimpleButton();
             this.lblSurum = new DevExpress.XtraEditors.LabelControl();
-            this.svgLogo = new DevExpress.XtraEditors.SvgImageBox();
             ((System.ComponentModel.ISupportInitialize)(this.txtKullaniciAdi.Properties)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.txtSifre.Properties)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.chkHatirla.Properties)).BeginInit();
-            ((System.ComponentModel.ISupportInitialize)(this.svgLogo)).BeginInit();
             this.SuspendLayout();
-            //
-            // svgLogo
-            //
-            this.svgLogo.Location = new System.Drawing.Point(178, 22);
-            this.svgLogo.Name = "svgLogo";
-            this.svgLogo.Size = new System.Drawing.Size(64, 64);
-            this.svgLogo.SizeMode = DevExpress.XtraEditors.SvgImageSizeMode.Zoom;
-            this.svgLogo.TabIndex = 11;
-            this.svgLogo.TabStop = false;
             //
             // lblBaslik
             //
-            this.lblBaslik.Appearance.Font = new System.Drawing.Font("Segoe UI Semibold", 16F);
+            this.lblBaslik.Appearance.Font = new System.Drawing.Font("Segoe UI Semibold", 19F);
             this.lblBaslik.Appearance.Options.UseFont = true;
-            this.lblBaslik.Appearance.Options.UseTextOptions = true;
-            this.lblBaslik.Appearance.TextOptions.HAlignment = DevExpress.Utils.HorzAlignment.Center;
             this.lblBaslik.AutoSizeMode = DevExpress.XtraEditors.LabelAutoSizeMode.None;
-            this.lblBaslik.Location = new System.Drawing.Point(30, 94);
+            this.lblBaslik.Location = new System.Drawing.Point(405, 52);
             this.lblBaslik.Name = "lblBaslik";
-            this.lblBaslik.Size = new System.Drawing.Size(360, 32);
+            this.lblBaslik.Size = new System.Drawing.Size(330, 36);
             this.lblBaslik.TabIndex = 0;
-            this.lblBaslik.Text = "Ekipman Takip Sistemi";
+            this.lblBaslik.Text = "Hoş geldiniz";
             //
             // lblAltBaslik
             //
             this.lblAltBaslik.Appearance.ForeColor = System.Drawing.Color.Gray;
             this.lblAltBaslik.Appearance.Options.UseForeColor = true;
-            this.lblAltBaslik.Appearance.Options.UseTextOptions = true;
-            this.lblAltBaslik.Appearance.TextOptions.HAlignment = DevExpress.Utils.HorzAlignment.Center;
             this.lblAltBaslik.AutoSizeMode = DevExpress.XtraEditors.LabelAutoSizeMode.None;
-            this.lblAltBaslik.Location = new System.Drawing.Point(30, 128);
+            this.lblAltBaslik.Location = new System.Drawing.Point(405, 92);
             this.lblAltBaslik.Name = "lblAltBaslik";
-            this.lblAltBaslik.Size = new System.Drawing.Size(360, 20);
+            this.lblAltBaslik.Size = new System.Drawing.Size(330, 20);
             this.lblAltBaslik.TabIndex = 1;
-            this.lblAltBaslik.Text = "Arıza Risk Değerlendirme ve Bakım Takip";
+            this.lblAltBaslik.Text = "Devam etmek için hesabınızla giriş yapın";
             //
             // lblKullaniciAdi
             //
-            this.lblKullaniciAdi.Location = new System.Drawing.Point(45, 172);
+            this.lblKullaniciAdi.Location = new System.Drawing.Point(405, 150);
             this.lblKullaniciAdi.Name = "lblKullaniciAdi";
             this.lblKullaniciAdi.Size = new System.Drawing.Size(73, 17);
             this.lblKullaniciAdi.TabIndex = 2;
@@ -80,7 +65,7 @@ namespace EkipmanTakip.WinUI.Formlar
             //
             // txtKullaniciAdi
             //
-            this.txtKullaniciAdi.Location = new System.Drawing.Point(45, 194);
+            this.txtKullaniciAdi.Location = new System.Drawing.Point(405, 172);
             this.txtKullaniciAdi.Name = "txtKullaniciAdi";
             this.txtKullaniciAdi.Properties.Appearance.Font = new System.Drawing.Font("Segoe UI", 11F);
             this.txtKullaniciAdi.Properties.Appearance.Options.UseFont = true;
@@ -91,7 +76,7 @@ namespace EkipmanTakip.WinUI.Formlar
             //
             // lblSifre
             //
-            this.lblSifre.Location = new System.Drawing.Point(45, 234);
+            this.lblSifre.Location = new System.Drawing.Point(405, 216);
             this.lblSifre.Name = "lblSifre";
             this.lblSifre.Size = new System.Drawing.Size(27, 17);
             this.lblSifre.TabIndex = 4;
@@ -99,7 +84,7 @@ namespace EkipmanTakip.WinUI.Formlar
             //
             // txtSifre
             //
-            this.txtSifre.Location = new System.Drawing.Point(45, 256);
+            this.txtSifre.Location = new System.Drawing.Point(405, 238);
             this.txtSifre.Name = "txtSifre";
             this.txtSifre.Properties.Appearance.Font = new System.Drawing.Font("Segoe UI", 11F);
             this.txtSifre.Properties.Appearance.Options.UseFont = true;
@@ -110,7 +95,7 @@ namespace EkipmanTakip.WinUI.Formlar
             //
             // chkHatirla
             //
-            this.chkHatirla.Location = new System.Drawing.Point(43, 294);
+            this.chkHatirla.Location = new System.Drawing.Point(403, 278);
             this.chkHatirla.Name = "chkHatirla";
             this.chkHatirla.Properties.Caption = "Kullanıcı adımı hatırla";
             this.chkHatirla.Size = new System.Drawing.Size(200, 22);
@@ -123,7 +108,7 @@ namespace EkipmanTakip.WinUI.Formlar
             this.lblHata.Appearance.Options.UseTextOptions = true;
             this.lblHata.Appearance.TextOptions.WordWrap = DevExpress.Utils.WordWrap.Wrap;
             this.lblHata.AutoSizeMode = DevExpress.XtraEditors.LabelAutoSizeMode.None;
-            this.lblHata.Location = new System.Drawing.Point(45, 322);
+            this.lblHata.Location = new System.Drawing.Point(405, 308);
             this.lblHata.Name = "lblHata";
             this.lblHata.Size = new System.Drawing.Size(330, 36);
             this.lblHata.TabIndex = 7;
@@ -132,7 +117,7 @@ namespace EkipmanTakip.WinUI.Formlar
             //
             this.btnGiris.Appearance.Font = new System.Drawing.Font("Segoe UI Semibold", 11F);
             this.btnGiris.Appearance.Options.UseFont = true;
-            this.btnGiris.Location = new System.Drawing.Point(45, 362);
+            this.btnGiris.Location = new System.Drawing.Point(405, 346);
             this.btnGiris.Name = "btnGiris";
             this.btnGiris.Size = new System.Drawing.Size(330, 38);
             this.btnGiris.TabIndex = 8;
@@ -142,7 +127,7 @@ namespace EkipmanTakip.WinUI.Formlar
             // btnCikis
             //
             this.btnCikis.DialogResult = System.Windows.Forms.DialogResult.Cancel;
-            this.btnCikis.Location = new System.Drawing.Point(45, 408);
+            this.btnCikis.Location = new System.Drawing.Point(405, 394);
             this.btnCikis.Name = "btnCikis";
             this.btnCikis.Size = new System.Drawing.Size(330, 30);
             this.btnCikis.TabIndex = 9;
@@ -157,7 +142,7 @@ namespace EkipmanTakip.WinUI.Formlar
             this.lblSurum.Appearance.Options.UseTextOptions = true;
             this.lblSurum.Appearance.TextOptions.HAlignment = DevExpress.Utils.HorzAlignment.Center;
             this.lblSurum.AutoSizeMode = DevExpress.XtraEditors.LabelAutoSizeMode.None;
-            this.lblSurum.Location = new System.Drawing.Point(30, 452);
+            this.lblSurum.Location = new System.Drawing.Point(390, 452);
             this.lblSurum.Name = "lblSurum";
             this.lblSurum.Size = new System.Drawing.Size(360, 16);
             this.lblSurum.TabIndex = 10;
@@ -169,8 +154,7 @@ namespace EkipmanTakip.WinUI.Formlar
             this.AutoScaleDimensions = new System.Drawing.SizeF(7F, 17F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.CancelButton = this.btnCikis;
-            this.ClientSize = new System.Drawing.Size(420, 484);
-            this.Controls.Add(this.svgLogo);
+            this.ClientSize = new System.Drawing.Size(780, 484);
             this.Controls.Add(this.lblSurum);
             this.Controls.Add(this.btnCikis);
             this.Controls.Add(this.btnGiris);
@@ -192,7 +176,6 @@ namespace EkipmanTakip.WinUI.Formlar
             ((System.ComponentModel.ISupportInitialize)(this.txtKullaniciAdi.Properties)).EndInit();
             ((System.ComponentModel.ISupportInitialize)(this.txtSifre.Properties)).EndInit();
             ((System.ComponentModel.ISupportInitialize)(this.chkHatirla.Properties)).EndInit();
-            ((System.ComponentModel.ISupportInitialize)(this.svgLogo)).EndInit();
             this.ResumeLayout(false);
             this.PerformLayout();
         }
@@ -210,6 +193,5 @@ namespace EkipmanTakip.WinUI.Formlar
         private DevExpress.XtraEditors.SimpleButton btnGiris;
         private DevExpress.XtraEditors.SimpleButton btnCikis;
         private DevExpress.XtraEditors.LabelControl lblSurum;
-        private DevExpress.XtraEditors.SvgImageBox svgLogo;
     }
 }

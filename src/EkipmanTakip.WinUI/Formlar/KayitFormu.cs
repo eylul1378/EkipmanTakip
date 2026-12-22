@@ -17,6 +17,15 @@ public partial class KayitFormu : XtraForm
     {
         InitializeComponent();
         ModernGorunum.BirincilDugme(btnKaydet); // ana işlem düğmesi vurgu renginde
+
+        // Alanlar beyaz (koyu temada koyu) kart zemininde, düğmeler altta ayrı bir şeritte durur.
+        var r = Renkler.Simdiki;
+        Appearance.BackColor = r.Kart;
+        Appearance.Options.UseBackColor = true;
+        pnlAlt.Appearance.BackColor = r.Zemin;
+        pnlAlt.Appearance.Options.UseBackColor = true;
+        layoutKok.AppearanceItemCaption.ForeColor = r.MenuYazi;
+        layoutKok.AppearanceItemCaption.Options.UseForeColor = true;
     }
 
     /// <summary>Kaydedilen kaydın Id'si: liste ekranı kaydı bu Id ile seçer.</summary>

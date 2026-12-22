@@ -18,7 +18,7 @@ internal static class TemaYoneticisi
     public const string KoyuPalet = "Ekipman Koyu";
 
     /// <summary>Açılış ekranının zemin rengi.</summary>
-    public static Color AcilisRengi => KoyuMu ? Renkler.Koyu.Kart : Renkler.Acik.Serit1;
+    public static Color AcilisRengi => KoyuMu ? Renkler.Koyu.Kart : Renkler.Acik.Serit2;
 
     /// <summary>Seçilebilen yazı boyutları (punto). Projeksiyonda büyük yazı okunmayı kolaylaştırır.</summary>
     public static readonly (string Ad, float Boyut)[] YaziBoyutlari =

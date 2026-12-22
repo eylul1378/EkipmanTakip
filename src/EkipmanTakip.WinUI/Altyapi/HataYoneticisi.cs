@@ -112,7 +112,7 @@ internal static class HataYoneticisi
         return null;
     }
 
-    private static void Logla(Exception hata)
+    public static void Logla(Exception hata)
     {
         try
         {

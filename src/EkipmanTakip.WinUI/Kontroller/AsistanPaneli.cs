@@ -46,11 +46,11 @@ public class AsistanPaneli : XtraUserControl
         Width = 400;
 
         // Üst şerit: başlık, durum, yeni sohbet ve kapat düğmeleri
-        lblBaslik.Appearance.Font = new Font("Segoe UI Semibold", 13f);
+        lblBaslik.Appearance.Font = new Font(Renkler.KalinYaziTipi, TemaYoneticisi.Yazi(13f));
         lblBaslik.Location = new Point(10, 4);
         lblDurum.Location = new Point(12, 30);
-        lblDurum.Appearance.ForeColor = DXSkinColors.ForeColors.DisabledText;
-        foreach (var (dugme, ikon) in new[] { (btnTemizle, "svgimages/icon builder/actions_clear.svg"), (btnKapat, "svgimages/hybriddemoicons/bottompanel/hybriddemo_close.svg") })
+        lblDurum.Appearance.ForeColor = Renkler.Simdiki.Silik;
+        foreach (var (dugme, ikon) in new[] { (btnTemizle, Ikonlar.Yenile), (btnKapat, Ikonlar.Kapat) })
         {
             dugme.ImageOptions.SvgImage = Ikonlar.Getir(ikon);
             dugme.ImageOptions.SvgImageSize = new Size(16, 16);
@@ -68,6 +68,7 @@ public class AsistanPaneli : XtraUserControl
         txtSoru.Properties.NullValuePrompt = "Sorunuzu yazın (Enter: gönder)";
         txtSoru.Properties.ScrollBars = ScrollBars.None;
         txtSoru.KeyDown += SoruKutusuTusBasildi;
+        ModernGorunum.BirincilDugme(btnGonder);
         btnGonder.Click += async (_, _) => await GonderVeyaDurdurAsync();
         var bosluk = new Panel { Dock = DockStyle.Right, Width = 6 };
         pnlAlt.Controls.AddRange(new Control[] { txtSoru, bosluk, btnGonder });
@@ -78,7 +79,37 @@ public class AsistanPaneli : XtraUserControl
         Controls.Add(pnlAlt);
         Controls.Add(pnlUst);
 
+        RenkleriUygula();
         YeniSohbet();
+    }
+
+    /// <summary>Panelin zeminlerini seçili temanın renkleriyle boyar (açık / koyu geçişinde yeniden çağrılır).</summary>
+    public void RenkleriUygula()
+    {
+        var r = Renkler.Simdiki;
+        Appearance.BackColor = r.Kart;
+        Appearance.Options.UseBackColor = true;
+        foreach (var panel in new[] { pnlUst, pnlAlt })
+        {
+            panel.Appearance.BackColor = r.Kart;
+            panel.Appearance.Options.UseBackColor = true;
+        }
+        akis.Appearance.BackColor = r.Kart;
+        akis.Appearance.Options.UseBackColor = true;
+        btnTemizle.ImageOptions.SvgImage = Ikonlar.Getir(Ikonlar.Yenile);
+        btnKapat.ImageOptions.SvgImage = Ikonlar.Getir(Ikonlar.Kapat);
+        foreach (var balon in akis.Controls.OfType<LabelControl>())
+            BalonuBoya(balon);
+    }
+
+    /// <summary>Kullanıcının mesajı mavi, asistanın cevabı açık gri balonda görünür.</summary>
+    private static void BalonuBoya(LabelControl balon)
+    {
+        var r = Renkler.Simdiki;
+        bool kullanici = balon.Tag is true;
+        balon.Appearance.BackColor = kullanici ? r.Vurgu : r.IcKart;
+        balon.Appearance.ForeColor = kullanici ? r.VurguYazi : r.Yazi;
+        balon.Appearance.Options.UseBackColor = balon.Appearance.Options.UseForeColor = true;
     }
 
     /// <summary>Panel ilk açıldığında Ollama'yı başlatır ve modeli belleğe alır.</summary>
@@ -98,8 +129,8 @@ public class AsistanPaneli : XtraUserControl
             ? $"Yerel model: {_asistan.Model} · internet gerekmez"
             : AsistanServisi.DurumMesaji(durum);
         lblDurum.Appearance.ForeColor = durum is AsistanDurumu.Hazir or AsistanDurumu.Hazirlaniyor
-            ? DXSkinColors.ForeColors.DisabledText
-            : DXSkinColors.ForeColors.Critical;
+            ? Renkler.Simdiki.Silik
+            : Renkler.Simdiki.KirmiziYazi;
     }
 
     private void YeniSohbet()
@@ -171,7 +202,7 @@ public class AsistanPaneli : XtraUserControl
         {
             DurumuGoster(_asistan.Durum);
             BalonMetniniAyarla(cevapBalonu, "Cevap alınamadı: " + ex.Message);
-            cevapBalonu.Appearance.ForeColor = DXSkinColors.ForeColors.Critical;
+            cevapBalonu.Appearance.ForeColor = Renkler.Simdiki.KirmiziYazi;
         }
         finally
         {
@@ -196,11 +227,7 @@ public class AsistanPaneli : XtraUserControl
             Name = kullanici ? "kullaniciMesaji" : "asistanMesaji",
         };
         balon.Appearance.TextOptions.WordWrap = WordWrap.Wrap;
-        balon.Appearance.BackColor = kullanici
-            ? DXSkinColors.FillColors.Primary
-            : Color.FromArgb(40, DXSkinColors.FillColors.Question);
-        balon.Appearance.ForeColor = kullanici ? Color.White : Color.Empty;
-        balon.Appearance.Options.UseBackColor = true;
+        BalonuBoya(balon);
         BalonMetniniAyarla(balon, metin);
         balon.SizeChanged += (_, _) => Yerlestir(); // cevap uzadıkça alttakiler kayar
         akis.Controls.Add(balon);
