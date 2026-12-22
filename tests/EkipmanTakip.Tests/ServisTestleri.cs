@@ -78,6 +78,114 @@ public class ServisTestleri
     }
 
     [Fact]
+    public async Task ArizaPanosu_KartTasimaDurumuDegistirir()
+    {
+        var ekipmanServisi = new EkipmanServisi(_db.ContextOlustur);
+        var arizaServisi = new ArizaServisi(_db.ContextOlustur);
+        var kullanicilar = await new KullaniciServisi(_db.ContextOlustur).TumunuGetirAsync();
+        var ekipman = await ekipmanServisi.EkleAsync(new Ekipman
+        {
+            Kod = "TEST-PANO-1", Ad = "Pano Ekipmanı", AlimTarihi = DateTime.Today.AddYears(-1),
+            KategoriId = (await new KategoriServisi(_db.ContextOlustur).TumunuGetirAsync()).First().Id,
+            LokasyonId = (await new LokasyonServisi(_db.ContextOlustur).TumunuGetirAsync()).First().Id,
+        });
+        var ariza = await arizaServisi.EkleAsync(new ArizaKaydi
+        {
+            EkipmanId = ekipman.Id, BildirenKullaniciId = kullanicilar.First().Id,
+            Baslik = "Pano arızası", ArizaTarihi = DateTime.Now.AddHours(-1), Oncelik = OncelikSeviyesi.Acil,
+        });
+
+        // Teknisyeni olmayan arıza "Müdahale ediliyor" sütununa taşınamaz.
+        await Assert.ThrowsAsync<DogrulamaHatasi>(() => arizaServisi.MudahaleyeAlAsync(ariza.Id));
+
+        await arizaServisi.TeknisyenAtaAsync(ariza.Id, kullanicilar.First(k => k.Rol == KullaniciRolu.Teknisyen).Id);
+        await arizaServisi.ParcaBekleniyorAsync(ariza.Id);
+        await arizaServisi.MudahaleyeAlAsync(ariza.Id);
+        Assert.Equal(ArizaDurumu.MudahaleEdiliyor, (await arizaServisi.GetirAsync(ariza.Id))!.Durum);
+
+        // "Açık" sütununa dönen arızanın teknisyeni kaldırılır.
+        await arizaServisi.AcigaAlAsync(ariza.Id);
+        var acik = (await arizaServisi.GetirAsync(ariza.Id))!;
+        Assert.Equal(ArizaDurumu.Acik, acik.Durum);
+        Assert.Null(acik.AtananTeknisyenId);
+
+        await arizaServisi.CozAsync(ariza.Id, "Çözüldü", 0.5, 100);
+        await Assert.ThrowsAsync<DogrulamaHatasi>(() => arizaServisi.AcigaAlAsync(ariza.Id));
+
+        // Yeni çözülen arıza panoda görünür; öncelik filtresi uygulanır; eski çözülenler ve iptaller gelmez.
+        var pano = await arizaServisi.PanoKayitlariAsync();
+        Assert.Contains(pano, a => a.Id == ariza.Id);
+        Assert.DoesNotContain(pano, a => a.Durum == ArizaDurumu.Iptal);
+        Assert.All(pano.Where(a => a.Durum == ArizaDurumu.Cozuldu), a => Assert.True(a.CozumTarihi >= DateTime.Today.AddDays(-7)));
+        Assert.All(await arizaServisi.PanoKayitlariAsync(oncelik: OncelikSeviyesi.Acil), a => Assert.Equal(OncelikSeviyesi.Acil, a.Oncelik));
+
+        await ekipmanServisi.SilAsync(ekipman.Id);
+    }
+
+    [Fact]
+    public async Task GostergeOzeti_HaritaVeMenuSayilariTutarli()
+    {
+        var servis = new GostergePaneliServisi(_db.ContextOlustur);
+        var ozet = await servis.OzetGetirAsync();
+        var (acikAriza, gecikenBakim) = await servis.MenuSayilariAsync();
+
+        // Haritada her ekipman bir kez yer alır; sayılar kartlardaki ve menüdeki sayılarla aynıdır.
+        var haritadakiler = ozet.Harita.SelectMany(l => l.Ekipmanlar).ToList();
+        Assert.Equal(ozet.ToplamEkipman, haritadakiler.Count);
+        Assert.Equal(haritadakiler.Count, haritadakiler.Select(e => e.Id).Distinct().Count());
+        Assert.Equal(ozet.CalisanEkipman, haritadakiler.Count(e => e.Durum == EkipmanDurumu.Calisiyor));
+        Assert.Equal(ozet.AcikAriza, acikAriza);
+        Assert.Equal(ozet.GecikenBakim, gecikenBakim);
+        Assert.True(ozet.AtanmamisAriza <= ozet.AcikAriza);
+        Assert.Equal(ozet.AcikAriza, (int)ozet.HaftalikAcikArizalar.Last());
+    }
+
+    [Fact]
+    public async Task GostergeOzeti_IptalEdilenArizaSayilmaz()
+    {
+        var ekipmanServisi = new EkipmanServisi(_db.ContextOlustur);
+        var arizaServisi = new ArizaServisi(_db.ContextOlustur);
+        var gosterge = new GostergePaneliServisi(_db.ContextOlustur);
+        var ekipman = await ekipmanServisi.EkleAsync(new Ekipman
+        {
+            Kod = "TEST-IPTAL-1", Ad = "İptal Ekipmanı", AlimTarihi = DateTime.Today.AddYears(-1),
+            KategoriId = (await new KategoriServisi(_db.ContextOlustur).TumunuGetirAsync()).First().Id,
+            LokasyonId = (await new LokasyonServisi(_db.ContextOlustur).TumunuGetirAsync()).First().Id,
+        });
+        var once = await gosterge.OzetGetirAsync();
+
+        var ariza = await arizaServisi.EkleAsync(new ArizaKaydi
+        {
+            EkipmanId = ekipman.Id, BildirenKullaniciId = (await new KullaniciServisi(_db.ContextOlustur).TumunuGetirAsync()).First().Id,
+            Baslik = "Yanlış bildirim", ArizaTarihi = DateTime.Now,
+        });
+        var acikken = await gosterge.OzetGetirAsync();
+        Assert.Equal(once.AcikAriza + 1, acikken.AcikAriza);
+        Assert.Equal(once.AylikArizalar.Last().Deger + 1, acikken.AylikArizalar.Last().Deger);
+
+        await arizaServisi.IptalEtAsync(ariza.Id, "Yanlış ekipman seçilmiş");
+        var sonra = await gosterge.OzetGetirAsync();
+        Assert.Equal(once.AcikAriza, sonra.AcikAriza);
+        Assert.Equal(once.BuAyArizaSayisi, sonra.BuAyArizaSayisi);
+        Assert.Equal(once.AylikArizalar.Select(n => n.Deger), sonra.AylikArizalar.Select(n => n.Deger));
+        Assert.Equal(once.KategoriArizalari.Sum(n => n.Deger), sonra.KategoriArizalari.Sum(n => n.Deger));
+
+        await ekipmanServisi.SilAsync(ekipman.Id);
+    }
+
+    [Fact]
+    public async Task GostergeOzeti_GrafikSonDegerleriKartlarlaAyni()
+    {
+        var ozet = await new GostergePaneliServisi(_db.ContextOlustur).OzetGetirAsync();
+
+        // Kartlardaki küçük çizgilerin son noktası, kartta yazan güncel sayıdır.
+        Assert.Equal(ozet.BuAyMaliyet, (decimal)ozet.AylikMaliyetler.Last());
+        Assert.Equal(ozet.RiskDagilimi.Single(n => n.Seviye == RiskSeviyesi.Kritik).Deger, ozet.AylikKritikEkipmanlar.Last());
+        if (ozet.EnYuksekTahmin is { } tahmin)
+            Assert.InRange(tahmin.Olasilik, 0f, 1f);
+    }
+
+    [Fact]
     public async Task BakimFiltreleri_TarihVeTureGoreGetirir()
     {
         var planlar = await new BakimPlaniServisi(_db.ContextOlustur).DetayliListeleAsync(sonrakiEnGec: DateTime.Today.AddDays(-1));
