@@ -89,7 +89,7 @@ Model uygulama içinden tek tuşla yeniden eğitilebilir.
 ## 7. Ekranlar (Planlanan)
 
 1. Giriş ekranı
-2. Ana form (Ribbon menü) + Gösterge paneli (özet kartlar, grafikler)
+2. Ana form (açılır kapanır sol menü) + Gösterge paneli (özet kartlar, tesis planı, grafikler)
 3. Ekipman, Kategori, Lokasyon yönetimi
 4. Arıza kayıtları
 5. Bakım planları ve bakım takvimi

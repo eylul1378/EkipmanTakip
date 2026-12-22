@@ -17,8 +17,8 @@ olasılığını tahmin eden bir Windows masaüstü otomasyon sistemidir.
 | ![Ekipman düzenleme](docs/ekran-goruntuleri/05-ekipman-formu.png) | ![Kategoriler](docs/ekran-goruntuleri/06-kategoriler.png) |
 | **Yeni kategori** | **Lokasyonlar** |
 | ![Yeni kategori](docs/ekran-goruntuleri/07-kategori-formu.png) | ![Lokasyonlar](docs/ekran-goruntuleri/08-lokasyonlar.png) |
-| **Yeni lokasyon** | **Arıza kayıtları** |
-| ![Yeni lokasyon](docs/ekran-goruntuleri/09-lokasyon-formu.png) | ![Arıza kayıtları](docs/ekran-goruntuleri/10-ariza-kayitlari.png) |
+| **Yeni lokasyon** | **Arıza panosu** |
+| ![Yeni lokasyon](docs/ekran-goruntuleri/09-lokasyon-formu.png) | ![Arıza panosu](docs/ekran-goruntuleri/10-ariza-kayitlari.png) |
 | **Arıza bildirme** | **Teknisyen atama** |
 | ![Arıza bildirme](docs/ekran-goruntuleri/11-ariza-bildirme-formu.png) | ![Teknisyen atama](docs/ekran-goruntuleri/12-teknisyen-ata-formu.png) |
 | **Arızayı kapatma** | **Bakım planları** |
@@ -35,18 +35,24 @@ olasılığını tahmin eden bir Windows masaüstü otomasyon sistemidir.
 | ![Kullanıcı yönetimi](docs/ekran-goruntuleri/23-kullanicilar.png) | ![Yeni kullanıcı](docs/ekran-goruntuleri/24-kullanici-formu.png) |
 | **Şifre sıfırlama** | **Asistan paneli** |
 | ![Şifre sıfırlama](docs/ekran-goruntuleri/25-sifre-sifirlama-formu.png) | ![Asistan paneli](docs/ekran-goruntuleri/26-asistan.png) |
-| **Koyu tema** |  |
-| ![Koyu tema](docs/ekran-goruntuleri/27-koyu-tema.png) |  |
+| **Koyu tema** | **Daraltılmış menü** |
+| ![Koyu tema](docs/ekran-goruntuleri/27-koyu-tema.png) | ![Daraltılmış menü](docs/ekran-goruntuleri/31-dar-menu.png) |
 
 ## Görünüm
 
-- Arayüzün tamamı DevExpress bileşenleriyle hazırlanmıştır. Tema **The Bezier**'dir; DevExpress'in özel palet
-  özelliğiyle hazır "Office Colorful" (açık) ve "Office Black" (koyu) paletleri kopyalanıp üst çubuk rengi logodaki
-  laciverdin açık tonuna çevrilmiştir. Sol menü de aynı renktedir; seçili sayfa parlak mavi ile vurgulanır.
+- Arayüzün tamamı DevExpress bileşenleriyle hazırlanmıştır. Tema **WXI**'dır; DevExpress'in özel palet
+  özelliğiyle açık ve koyu olmak üzere iki **mor palet** tanımlanmıştır. Kartlar, menü ve başlıklar DevExpress'in
+  HTML/CSS şablonlarıyla çizilir; bütün renkler tek bir yerden (`Renkler.cs`) gelir.
+- **Gösterge paneli** günün özetiyle açılır: açık arıza, geciken bakım, kritik riskli ekipman ve bu ayki maliyet.
+  Altındaki **tesis planında** her ekipman, bulunduğu lokasyonda risk renginde bir altıgendir; arızalı olanlar ünlemle
+  işaretlenir. Altıgene tıklanınca ekipmanın kartı açılır. Yandaki liste o gün önce hangi işlere bakılacağını gösterir.
+- **Sol menü** düğmesiyle (veya `Ctrl+B`) daraltılıp genişletilir; dar halde yalnız simgeler ve sayılar görünür.
+- **Arızalar** panoda durumlarına göre sütunlara ayrılır; kart başka sütuna sürüklenince arızanın durumu değişir.
+- Üstteki arama kutusu (`Ctrl+K`) ekipman, arıza ve ekranları birlikte arar.
 - Üst çubuktaki ay / güneş düğmesiyle **açık ve koyu tema** arasında geçilir; seçim bir sonraki açılışta da hatırlanır.
 - Tablolarda durum, öncelik, kritiklik ve risk seviyesi **renkli rozetlerle** gösterilir; gösterge panelindeki
   sayılar, grafikler ve tablolar yuvarlak köşeli kartlar içindedir.
-- Programın **logosu** risk renkleriyle (yeşil, sarı, turuncu, kırmızı) çevrili bir dişlidir; giriş ve açılış
+- Programın **logosu** risk renkleriyle (yeşil, sarı, turuncu, kırmızı) çizilmiş altıgen bir halka ve ortasında dişlidir; giriş ve açılış
   ekranında, pencere simgesinde ve PDF raporların başlığında kullanılır.
 - **Yazı boyutu** (Normal / Büyük / Çok büyük) üst çubuktan seçilir; projeksiyonda sunum için kullanışlıdır.
 - DevExpress'in kendi yazıları (mesaj kutusu düğmeleri, tablo menüleri, filtre ve dosya kaydetme pencereleri,
