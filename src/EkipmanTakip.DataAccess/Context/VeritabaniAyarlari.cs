@@ -23,6 +23,9 @@ public static class VeritabaniAyarlari
     public static string KullaniciAyarDosyasi => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "EkipmanTakip", AyarDosyasi);
 
+    /// <summary>Deneme çalıştırmalarında başka bir ayar dosyası göstermek için ortam değişkeni (gerçek kayıtlara dokunulmaz).</summary>
+    public const string AyarDosyasiDegiskeni = "EKIPMAN_TAKIP_AYAR";
+
     // Her veritabanı işleminde dosya yeniden okunmasın diye okunan değer saklanır.
     private static string? _okunan;
 
@@ -52,14 +55,14 @@ public static class VeritabaniAyarlari
     }
 
     /// <summary>
-    /// Kullanılacak ayar dosyasını bulur: klasör verildiyse sadece o klasöre bakılır; verilmediyse önce
-    /// kullanıcının kaydettiği dosyaya, sonra program klasörüne. Hiçbiri yoksa null.
+    /// Kullanılacak ayar dosyasını bulur: klasör verildiyse sadece o klasöre bakılır; verilmediyse sırayla ortam
+    /// değişkeninin gösterdiği dosyaya, kullanıcının kaydettiği dosyaya ve program klasörüne. Hiçbiri yoksa null.
     /// </summary>
     private static string? AyarDosyasiniBul(string? klasor)
     {
         var adaylar = klasor != null
-            ? new[] { Path.Combine(klasor, AyarDosyasi) }
-            : new[] { KullaniciAyarDosyasi, Path.Combine(AppContext.BaseDirectory, AyarDosyasi) };
+            ? new string?[] { Path.Combine(klasor, AyarDosyasi) }
+            : new[] { Environment.GetEnvironmentVariable(AyarDosyasiDegiskeni), KullaniciAyarDosyasi, Path.Combine(AppContext.BaseDirectory, AyarDosyasi) };
         return adaylar.FirstOrDefault(File.Exists);
     }
 
