@@ -2,7 +2,6 @@ using System.Collections;
 using DevExpress.Data;
 using DevExpress.LookAndFeel;
 using DevExpress.Utils;
-using DevExpress.XtraBars;
 using DevExpress.XtraEditors;
 using DevExpress.XtraGrid.Views.Grid;
 using EkipmanTakip.Business.Concrete;
@@ -13,11 +12,13 @@ using EkipmanTakip.Entities.Concrete;
 using EkipmanTakip.Entities.Enums;
 using EkipmanTakip.WinUI.Altyapi;
 using EkipmanTakip.WinUI.Formlar;
+using EkipmanTakip.WinUI.Kontroller;
 
 namespace EkipmanTakip.WinUI.Moduller;
 
 /// <summary>
-/// Arıza kayıtları. Ekran açılınca sadece çözülmemiş arızalar listelenir.
+/// Arıza kayıtları. Ekran, kartların sütunlar arasında sürüklendiği arıza panosuyla açılır; istenirse tablo
+/// görünümüne geçilir (tabloda önce sadece çözülmemiş arızalar listelenir).
 /// Herkes arıza bildirebilir; teknisyen atama, parça bekleniyor, çözüldü ve iptal
 /// işlemleri teknisyen ve yöneticiye açıktır. Arıza kayıtları silinmez, iptal edilir.
 /// </summary>
@@ -29,55 +30,182 @@ public class ArizaKayitlariModulu : ListeModulu
     private readonly ImageComboBoxEdit cmbOncelik = new() { Name = "cmbOncelikFiltre" };
     private readonly CheckEdit chkKapananlar = new() { Name = "chkKapananlar" };
 
-    private readonly DevExpress.XtraBars.Ribbon.RibbonPageGroup grpMudahale;
-    private readonly BarButtonItem btnTeknisyenAta;
-    private readonly BarButtonItem btnParca;
-    private readonly BarButtonItem btnCoz;
-    private readonly BarButtonItem btnIptal;
+    private readonly ArizaPanosu pano;
+    private readonly Komut btnPano;
+    private readonly Komut btnListe;
+    private readonly Komut btnTeknisyenAta;
+    private readonly Komut btnParca;
+    private readonly Komut btnCoz;
+    private readonly Komut btnIptal;
+    private int? _yeniArizaEkipmani; // "Arıza bildir" bir ekipmanın detayından açıldıysa o ekipman
+
+    private bool PanoAcik => btnPano.Secili;
+    private static bool Mudahale => Oturum.YetkiliMi(Yetki.ArizaMudahale);
 
     public ArizaKayitlariModulu()
     {
-        btnEkle.Caption = "Arıza Bildir";
+        btnEkle.Ad = "Arıza bildir";
+        btnPano = sayfaBasligi.Ekle(new Komut("Pano", Ikonlar.Pano, () => GorunumuDegistirAsync(true)) { Secili = true }, 0);
+        btnListe = sayfaBasligi.Ekle(new Komut("Liste", Ikonlar.Liste, () => GorunumuDegistirAsync(false)), 1);
 
         EnumYardimcisi.Doldur<ArizaDurumu>(cmbDurum.Properties.Items);
         EnumYardimcisi.Doldur<OncelikSeviyesi>(cmbOncelik.Properties.Items);
         chkKapananlar.Properties.Caption = "Kapananları da göster";
 
-        FiltreEkle(cmbDurum, "Tüm durumlar", 200);
-        FiltreEkle(cmbOncelik, "Tüm öncelikler", 185);
-        FiltreEkle(chkKapananlar, 190);
+        FiltreEkle(cmbOncelik, "Tüm öncelikler", 160);
+        FiltreEkle(cmbDurum, "Tüm durumlar", 180);
+        FiltreEkle(chkKapananlar, 180);
 
         // Arıza iş akışı düğmeleri: her biri sadece gereken bilgiyi soran küçük bir pencere açar.
-        grpMudahale = GrupEkle("Arıza İşlemleri");
-        btnTeknisyenAta = DugmeEkle(grpMudahale, "Teknisyen Ata", Ikonlar.TeknisyenAta, TeknisyenAtaAsync);
-        btnParca = DugmeEkle(grpMudahale, "Parça Bekleniyor", Ikonlar.ParcaBekleniyor, ParcaBekleniyorAsync);
-        btnCoz = DugmeEkle(grpMudahale, "Çözüldü", Ikonlar.Cozuldu, CozAsync);
-        btnIptal = DugmeEkle(grpMudahale, "İptal Et", Ikonlar.Iptal, IptalEtAsync);
+        btnTeknisyenAta = DugmeEkle("Teknisyen ata", Ikonlar.TeknisyenAta, TeknisyenAtaAsync);
+        btnParca = DugmeEkle("Parça bekleniyor", Ikonlar.ParcaBekleniyor, ParcaBekleniyorAsync);
+        btnIptal = DugmeEkle("İptal et", Ikonlar.Iptal, IptalEtAsync);
+        btnCoz = DugmeEkle("Çözüldü", Ikonlar.Cozuldu, CozAsync, KomutTuru.Birincil);
+
+        pano = new ArizaPanosu(suruklenebilir: Mudahale) { Dock = DockStyle.Fill };
+        pano.SecimDegisti += (_, _) => SecimYenilendi();
+        pano.KartAcildi += async (_, _) => await FormAcAsync(SeciliKayit);
+        pano.DurumIstendi += async (ariza, durum) => await PanodaTasiAsync(ariza, durum);
+        tabloKarti.Controls.Add(pano);
+        GorunumuYerlestir();
     }
 
-    public override string Baslik => "Arıza Kayıtları";
+    public override string Baslik => "Arızalar";
 
     /// <summary>Arıza bildirmek ve kendi bildirdiğini düzenlemek için gereken yetki (tüm roller).</summary>
     protected override Yetki DuzenlemeYetkisi => Yetki.ArizaBildirme;
 
     protected override bool SilinebilirMi => false;
 
+    protected override BaseEntity? SeciliKayit => PanoAcik ? pano.Secili : base.SeciliKayit;
+
     private ArizaKaydi? SeciliAriza => SeciliKayit as ArizaKaydi;
 
     public override async Task YukleAsync()
     {
-        grpMudahale.Visible = Oturum.YetkiliMi(Yetki.ArizaMudahale);
+        foreach (var komut in new[] { btnTeknisyenAta, btnParca, btnCoz, btnIptal })
+            komut.Gorunur = Mudahale;
         await base.YukleAsync();
     }
 
     protected override async Task<IList> VerileriGetirAsync()
-        => await _servis.DetayliListeleAsync(sadeceAciklar: !chkKapananlar.Checked,
-                                             durum: cmbDurum.EditValue as ArizaDurumu?,
-                                             oncelik: cmbOncelik.EditValue as OncelikSeviyesi?);
+    {
+        var oncelik = cmbOncelik.EditValue as OncelikSeviyesi?;
+        if (!PanoAcik)
+            return await _servis.DetayliListeleAsync(sadeceAciklar: !chkKapananlar.Checked, durum: cmbDurum.EditValue as ArizaDurumu?, oncelik: oncelik);
+
+        var kartlar = await _servis.PanoKayitlariAsync(oncelik: oncelik);
+        if (!IsDisposed)
+            pano.Doldur(kartlar);
+        return kartlar;
+    }
+
+    protected override string OzetYazisi(IList liste)
+    {
+        if (!PanoAcik)
+            return $"{liste.Count} kayıt";
+        string acik = $"{liste.Cast<ArizaKaydi>().Count(a => !a.KapaliMi)} açık arıza";
+        return Mudahale ? $"{acik}. Durumunu değiştirmek için kartı başka sütuna sürükleyin." : acik;
+    }
+
+    // ---- Pano / liste görünümü ----
+
+    private void GorunumuYerlestir()
+    {
+        pano.Visible = PanoAcik;
+        gridControl.Visible = !PanoAcik;
+        if (PanoAcik)
+            pano.BringToFront(); // üst şeridin altında kalan alanı doldurur
+        else
+            gridControl.BringToFront();
+        aramaKutusu.Client = PanoAcik ? pano : gridControl;
+        cmbDurum.Visible = chkKapananlar.Visible = !PanoAcik;
+        btnDisaAktar.Gorunur = !PanoAcik;
+    }
+
+    private async Task GorunumuDegistirAsync(bool panoAcik)
+    {
+        if (panoAcik == PanoAcik)
+            return;
+        int? secili = SeciliKayit?.Id;
+        aramaKutusu.EditValue = null;
+        btnPano.Secili = panoAcik;
+        btnListe.Secili = !panoAcik;
+        GorunumuYerlestir();
+        await VerileriYenileAsync(secili);
+    }
+
+    protected override void KaydiSec(int id)
+    {
+        if (PanoAcik)
+            pano.Sec(id);
+        else
+            base.KaydiSec(id);
+    }
+
+    public override async Task HedefeGitAsync(EkranHedefi hedef)
+    {
+        // Eski (kapanmış) bir arıza panoda yer almaz; tablo görünümünde kapananlarla birlikte gösterilir.
+        if (hedef.KayitId is { } id && !pano.Sec(id))
+        {
+            chkKapananlar.Checked = true;
+            await GorunumuDegistirAsync(false);
+        }
+        _yeniArizaEkipmani = hedef.EkipmanId;
+        await base.HedefeGitAsync(hedef);
+        _yeniArizaEkipmani = null;
+    }
+
+    /// <summary>
+    /// Kart başka sütuna bırakılınca gereken işlem yapılır: teknisyen atama veya çözüm bilgisi gerekiyorsa
+    /// ilgili pencere açılır. Pencere kapatılırsa hiçbir şey değişmez.
+    /// </summary>
+    private async Task PanodaTasiAsync(ArizaKaydi ariza, ArizaDurumu yeniDurum)
+    {
+        try
+        {
+            bool degisti = yeniDurum switch
+            {
+                ArizaDurumu.MudahaleEdiliyor when ariza.AtananTeknisyenId == null => await TeknisyenAtaAsync(ariza),
+                ArizaDurumu.MudahaleEdiliyor => await UygulaAsync(_servis.MudahaleyeAlAsync(ariza.Id)),
+                ArizaDurumu.ParcaBekleniyor => await UygulaAsync(_servis.ParcaBekleniyorAsync(ariza.Id)),
+                ArizaDurumu.Cozuldu => await CozAsync(ariza),
+                ArizaDurumu.Acik => await AcigaAlAsync(ariza),
+                _ => false,
+            };
+            if (!degisti)
+                return;
+            await VerileriYenileAsync(ariza.Id);
+            VeriDegistiBildir();
+        }
+        catch (Exception ex)
+        {
+            HataYoneticisi.Goster(ex, FindForm());
+        }
+    }
+
+    private static async Task<bool> UygulaAsync(Task islem)
+    {
+        await islem;
+        return true;
+    }
+
+    private async Task<bool> AcigaAlAsync(ArizaKaydi ariza)
+    {
+        if (ariza.AtananTeknisyen is { } teknisyen)
+        {
+            var cevap = XtraMessageBox.Show(FindForm(), $"\"{ariza}\" arızası yeniden 'Açık' yapılsın mı? {teknisyen.AdSoyad} ataması kaldırılır.",
+                                            "Arızayı Aç", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+            if (cevap != DialogResult.Yes)
+                return false;
+        }
+        await _servis.AcigaAlAsync(ariza.Id);
+        return true;
+    }
 
     protected override void SutunlariOlustur()
     {
-        SutunEkle(nameof(ArizaKaydi.Id), "No").MinWidth = 45;
+        SutunEkle(nameof(ArizaKaydi.Id), "No").MinWidth = 62;
         var tarih = TarihSutunuEkle(nameof(ArizaKaydi.ArizaTarihi), "Arıza Tarihi");
         tarih.DisplayFormat.FormatString = "dd.MM.yyyy HH:mm";
         tarih.MinWidth = 150;
@@ -94,11 +222,13 @@ public class ArizaKayitlariModulu : ListeModulu
         sure.MinWidth = 115;
 
         var durus = HesaplananSutunEkle("DurusGoster", "Duruş (sa)", UnboundColumnType.Decimal);
+        durus.MinWidth = 100;
         durus.DisplayFormat.FormatType = FormatType.Numeric;
         durus.DisplayFormat.FormatString = "0.#";
         durus.DisplayFormat.Format = Tr;
 
         var maliyet = HesaplananSutunEkle("MaliyetGoster", "Maliyet", UnboundColumnType.Decimal);
+        maliyet.MinWidth = 95;
         maliyet.DisplayFormat.FormatType = FormatType.Numeric;
         maliyet.DisplayFormat.FormatString = "c0";
         maliyet.DisplayFormat.Format = Tr;
@@ -135,7 +265,7 @@ public class ArizaKayitlariModulu : ListeModulu
     protected override void SatirStili(object satir, RowStyleEventArgs e)
     {
         if (satir is ArizaKaydi { KapaliMi: true })
-            e.Appearance.ForeColor = DXSkinColors.ForeColors.DisabledText;
+            e.Appearance.ForeColor = Renkler.Simdiki.Silik;
     }
 
     /// <summary>İş akışı düğmeleri sadece açık bir arıza seçiliyken kullanılabilir.</summary>
@@ -143,16 +273,16 @@ public class ArizaKayitlariModulu : ListeModulu
     {
         var a = SeciliAriza;
         bool acik = a is { KapaliMi: false };
-        btnTeknisyenAta.Enabled = acik;
-        btnParca.Enabled = acik && a!.Durum != ArizaDurumu.ParcaBekleniyor;
-        btnCoz.Enabled = acik;
-        btnIptal.Enabled = acik;
+        btnTeknisyenAta.Etkin = acik;
+        btnParca.Etkin = acik && a!.Durum != ArizaDurumu.ParcaBekleniyor;
+        btnCoz.Etkin = acik;
+        btnIptal.Etkin = acik;
     }
 
     protected override async Task<KayitFormu?> FormOlusturAsync(BaseEntity? secili)
     {
         if (secili == null)
-            return new ArizaFormu(null);
+            return new ArizaFormu(null, ekipmanId: _yeniArizaEkipmani);
 
         var kayit = await _servis.GetirAsync(secili.Id) ?? throw new DogrulamaHatasi("Kayıt bulunamadı.");
 

@@ -37,9 +37,9 @@ public class ArizaFormu : KayitFormu
 
     /// <param name="kayit">Düzenlenecek arıza; yeni bildirim için null.</param>
     /// <param name="sadeceGoruntule">true ise alanlar değiştirilemez (kapanmış veya başkasının arızası).</param>
-    public ArizaFormu(ArizaKaydi? kayit, bool sadeceGoruntule = false)
+    public ArizaFormu(ArizaKaydi? kayit, bool sadeceGoruntule = false, int? ekipmanId = null)
     {
-        _kayit = kayit ?? new ArizaKaydi { ArizaTarihi = DateTime.Now };
+        _kayit = kayit ?? new ArizaKaydi { ArizaTarihi = DateTime.Now, EkipmanId = ekipmanId ?? 0 };
         _sadeceGoruntule = sadeceGoruntule;
         Text = kayit == null ? "Arıza Bildir"
              : sadeceGoruntule ? $"Arıza #{kayit.Id}"
