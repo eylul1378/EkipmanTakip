@@ -48,6 +48,8 @@ public class YapayZekaModulu : ListeModulu
         OnemGrafiginiHazirla();
         pnlSag.Controls.Add(grpOnem);
         pnlSag.Controls.Add(pnlBasari);
+        // Büyük yazıda veya alçak pencerede grafiğe okunacak yer kalmıyorsa grafik gizlenir.
+        pnlSag.SizeChanged += (_, _) => grpOnem.Visible = pnlSag.Height - pnlBasari.Height >= TemaYoneticisi.Px(150);
         Controls.Add(pnlSag);
         Controls.SetChildIndex(pnlSag, 1); // tablonun sağına, arama kutusunun altına
         gridView.CustomDrawCell += OlasiligiCiz;
@@ -80,14 +82,17 @@ public class YapayZekaModulu : ListeModulu
             : tahminler;
     }
 
+    protected override string OzetYazisi(IList liste) => $"{liste.Count} ekipmanın önümüzdeki 30 gün içinde arıza yapma olasılığı";
+
     protected override void SutunlariOlustur()
     {
         SutunEkle("Ekipman.Kod", "Ekipman").MinWidth = 85;
-        SutunEkle("Ekipman.Ad", "Ekipman Adı").MinWidth = 150;
-        SutunEkle("Ekipman.Kategori.Ad", "Kategori").MinWidth = 120;
+        SutunEkle("Ekipman.Ad", "Ekipman Adı").MinWidth = 135;
+        SutunEkle("Ekipman.Kategori.Ad", "Kategori").MinWidth = 105;
 
         // Olasılık 0-100 arası bir çubukla gösterilir (bkz. OlasiligiCiz).
-        SutunEkle(nameof(ArizaTahmini.OlasilikYuzde), "Olasılık (30 gün)").MinWidth = 165;
+        SutunEkle(nameof(ArizaTahmini.OlasilikYuzde), "Olasılık").MinWidth = 125;
+        gridView.Columns[nameof(ArizaTahmini.OlasilikYuzde)].ToolTip = "Ekipmanın önümüzdeki 30 gün içinde arıza yapma olasılığı";
 
         SutunEkle(nameof(ArizaTahmini.TahminSeviyesi), "Tahmin").MinWidth = 110;
         SutunEkle(nameof(ArizaTahmini.RiskSeviyesi), "FMEA").MinWidth = 80;
