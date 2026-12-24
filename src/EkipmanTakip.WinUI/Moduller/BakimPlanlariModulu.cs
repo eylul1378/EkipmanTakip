@@ -34,6 +34,7 @@ public class BakimPlanlariModulu : ListeModulu
     private readonly Dictionary<Appointment, (BakimPlani Plan, bool Ilk)> _randevular = new();
     private List<BakimPlani> _planlar = new();
     private bool _takvimGuncel;
+    private bool _satirSecildi;
 
     private readonly Komut btnListe;
     private readonly Komut btnTakvim;
@@ -52,6 +53,10 @@ public class BakimPlanlariModulu : ListeModulu
         btnTakvim = sayfaBasligi.Ekle(new Komut("Takvim", Ikonlar.Takvim, () => GorunumuDegistir(true)), 1);
 
         DugmeEkle("Bakım yapıldı", Ikonlar.Cozuldu, BakimYapildiAsync, KomutTuru.Birincil);
+
+        // Arama kutusu iki görünümde de çalışır: listeyi süzer, takvimde ise uyan ilk bakımın olduğu aya gider.
+        aramaKutusu.EditValueChanged += (_, _) => TakvimdeAra();
+        gridView.RowClick += (_, _) => _satirSecildi = true;
     }
 
     public override string Baslik => "Bakım planları";
@@ -178,7 +183,7 @@ public class BakimPlanlariModulu : ListeModulu
         takvim.BringToFront();
     }
 
-    /// <summary>Her planın sonraki bakımı ve periyoda göre sonraki 6 ay içindeki tekrarları takvime yazılır.</summary>
+    /// <summary>Her planın sıradaki bakımı (tarihi ne kadar ileride olursa olsun) ve 6 ay içindeki tekrarları takvime yazılır.</summary>
     private void TakvimiDoldur()
     {
         if (_takvimGuncel || takvim == null)
@@ -190,10 +195,10 @@ public class BakimPlanlariModulu : ListeModulu
         {
             _takvimVerisi.Appointments.Clear();
             _randevular.Clear();
-            foreach (var plan in _planlar)
+            foreach (var plan in _planlar.Where(AramayaUyuyor))
             {
                 bool ilk = true;
-                for (var tarih = plan.SonrakiBakimTarihi.Date; tarih <= sinir; tarih = tarih.AddDays(plan.PeriyotGun))
+                for (var tarih = plan.SonrakiBakimTarihi.Date; ilk || tarih <= sinir; tarih = tarih.AddDays(plan.PeriyotGun))
                 {
                     var randevu = _takvimVerisi.CreateAppointment(AppointmentType.Normal);
                     randevu.AllDay = true;
@@ -211,6 +216,46 @@ public class BakimPlanlariModulu : ListeModulu
         {
             takvim.EndUpdate();
         }
+    }
+
+    private string Aranan => aramaKutusu.EditValue?.ToString()?.Trim() ?? string.Empty;
+
+    private bool AramayaUyuyor(BakimPlani plan)
+        => Aranan.Length == 0 || new[] { plan.Ekipman.Kod, plan.Ekipman.Ad, plan.Ad }.Any(
+            metin => Tr.CompareInfo.IndexOf(metin, Aranan, System.Globalization.CompareOptions.IgnoreCase) >= 0);
+
+    /// <summary>Takvimde yalnız aranan bakımlar kalır ve en yakın tarihli olana gidilir (tarihi aylar sonra olsa da).</summary>
+    private void TakvimdeAra()
+    {
+        if (takvim is not { Visible: true })
+            return;
+        _takvimGuncel = false;
+        TakvimiDoldur();
+        if (Aranan.Length == 0)
+            takvim.GoToDate(DateTime.Today);
+        else if (_randevular.Count > 0)
+            TakvimdeGoster(_randevular.OrderBy(r => r.Key.Start).First().Value.Plan);
+        SecimYenilendi();
+        if (_randevular.Count == 0)
+            kayitSeridi.Bilgi = $"\"{Aranan}\" için planlı bakım bulunamadı";
+    }
+
+    /// <summary>Takvimi planın sıradaki bakımına götürür ve o bakımı seçer.</summary>
+    private void TakvimdeGoster(BakimPlani plan)
+    {
+        var randevu = _randevular.FirstOrDefault(r => r.Value.Ilk && r.Value.Plan.Id == plan.Id).Key;
+        if (takvim == null || randevu == null)
+            return;
+        takvim.GoToDate(randevu.Start);
+        takvim.ActiveView.SelectAppointment(randevu);
+    }
+
+    /// <summary>Kaydedilen veya seçili plan, takvim açıkken takvimde de bulunup seçilir.</summary>
+    protected override void KaydiSec(int id)
+    {
+        base.KaydiSec(id);
+        if (takvim is { Visible: true } && _planlar.FirstOrDefault(p => p.Id == id) is { } plan)
+            TakvimdeGoster(plan);
     }
 
     /// <summary>Bakım takvimi istenerek açıldıysa (ör. gösterge ekranındaki "Takvim" bağlantısı) takvim gösterilir.</summary>
@@ -231,10 +276,16 @@ public class BakimPlanlariModulu : ListeModulu
                 TakvimiHazirla();
             TakvimiDoldur();
         }
+        // Listede bir plan seçildiyse (veya yeni eklendiyse) takvim o planın bakım tarihinde açılır.
+        bool planSecili = _satirSecildi || gridView.FocusedRowHandle > 0;
+        var secili = planSecili ? gridView.GetFocusedRow() as BakimPlani : null;
         if (takvim != null)
             takvim.Visible = takvimde;
         gridControl.Visible = !takvimde;
-        aramaKutusu.Visible = !takvimde;
+        if (takvimde && secili != null)
+            TakvimdeGoster(secili);
+        else if (takvimde && Aranan.Length > 0)
+            TakvimdeAra();
         SecimYenilendi();
     }
 }
