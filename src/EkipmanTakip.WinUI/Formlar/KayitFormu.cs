@@ -17,6 +17,8 @@ public partial class KayitFormu : XtraForm
     {
         InitializeComponent();
         ModernGorunum.BirincilDugme(btnKaydet); // ana işlem düğmesi vurgu renginde
+        btnKaydet.Appearance.Font = new Font(Renkler.KalinYaziTipi, TemaYoneticisi.Yazi(9.75f));
+        layout.AllowCustomization = false; // sağ tıkla alanların yeri değiştirilemesin
 
         // Alanlar beyaz (koyu temada koyu) kart zemininde, düğmeler altta ayrı bir şeritte durur.
         var r = Renkler.Simdiki;
@@ -132,6 +134,7 @@ public partial class KayitFormu : XtraForm
         // Formun yüksekliği eklenen alanlara göre ayarlanır.
         layoutKok.AddItem(new EmptySpaceItem());
         ClientSize = new Size(ClientSize.Width, layoutKok.MinSize.Height + pnlAlt.Height + 8);
+        EkranaYerlestir();
 
         try
         {
@@ -142,6 +145,21 @@ public partial class KayitFormu : XtraForm
             HataYoneticisi.Goster(ex, this);
             Close();
         }
+    }
+
+    /// <summary>
+    /// Pencere, onu açan pencerenin ortasına alınır ama görev çubuğunun altına veya ekran dışına taşmaz.
+    /// Ekrandan uzunsa (ör. çok büyük yazı boyutu) kısaltılır; alanlar o zaman kaydırılarak görülür.
+    /// </summary>
+    private void EkranaYerlestir()
+    {
+        var alan = Screen.FromControl(Owner ?? this).WorkingArea;
+        if (Height > alan.Height)
+            Height = alan.Height;
+        var orta = Owner is { WindowState: not FormWindowState.Minimized } ? Owner.Bounds : alan;
+        Location = new Point(
+            Math.Clamp(orta.X + (orta.Width - Width) / 2, alan.X, Math.Max(alan.X, alan.Right - Width)),
+            Math.Clamp(orta.Y + (orta.Height - Height) / 2, alan.Y, alan.Bottom - Height));
     }
 
     private async void btnKaydet_Click(object? sender, EventArgs e)
