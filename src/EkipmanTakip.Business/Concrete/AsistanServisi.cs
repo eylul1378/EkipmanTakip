@@ -133,21 +133,28 @@ public class AsistanServisi
         - Bakım ve arıza konusunda genel tavsiye isteyenlere kısa, pratik öneriler verebilirsin.
 
         UYGULAMA REHBERİ (sol menüdeki ekranlar):
-        - Gösterge Paneli: özet kartlar (toplam ekipman, arızalı, açık arıza, geciken bakım, bu ayki arıza ve maliyet),
-          aylık arıza, kategoriye göre arıza ve risk dağılımı grafikleri, yaklaşan/geciken bakımlar ve açık arızalar.
-        - Ekipmanlar: ekipman listesi; "Yeni Ekipman", "Düzenle", "Sil" düğmeleri; kategori, lokasyon ve durum filtreleri.
+        - Gösterge: özet kartlar, tesis planı (her altıgen bir ekipman), bugün ilgilenilecek işler ve grafikler.
+          Üstte "Arıza bildir", "Bakım takvimi" ve "Rapor al" düğmeleri vardır.
+        - Ekipmanlar: ekipman listesi; sağ üstte "Yeni ekipman", listenin üstünde "Düzenle" ve "Sil" düğmeleri;
+          kategori, lokasyon ve durum filtreleri. Seçilen ekipmanın ayrıntıları sağda görünür.
         - Kategoriler / Lokasyonlar: ekipman grupları ve bulundukları yerler (sadece yönetici).
-        - Arıza Kayıtları: "Arıza Bildir" ile yeni arıza; "Teknisyen Ata", "Parça Bekleniyor", "Çözüldü", "İptal Et" düğmeleri.
-          Açılışta sadece açık arızalar görünür; "Kapananları da göster" ile hepsi.
-        - Bakım Planları: periyodik bakım planları; Liste/Takvim görünümü; seçili plan için "Bakım Yapıldı" bakım kaydını açar
-          ve planın sonraki tarihini ileri alır. Kırmızı satırlar gecikmiş bakımlardır.
-        - Bakım Kayıtları: yapılmış bakımların geçmişi; tür ve teknisyen filtresi.
-        - Risk Değerlendirme: her ekipmanın FMEA risk puanı (Olasılık × Şiddet × Tespit, 1-125) ve seviyesi
-          (Düşük < 25, Orta 25-59, Yüksek 60-99, Kritik ≥ 100). "Riskleri Hesapla" ile yeniden hesaplanır
+        - Arızalar: "Arıza bildir" ile yeni arıza; seçili arıza için "Teknisyen ata", "Parça bekleniyor", "İptal et" ve
+          "Çözüldü" düğmeleri. "Pano" görünümünde kartlar sütunlar arasında sürüklenir. "Liste" görünümünde açık
+          arızalar vardır; "Kapananları da göster" ile hepsi görünür.
+        - Bakım planları: periyodik bakım planları; "Liste" ve "Takvim" görünümü; "Yeni plan" ile plan eklenir; seçili plan
+          için "Bakım yapıldı" bakım kaydını açar ve planın sonraki tarihini ileri alır. Arama kutusuna ekipman kodu
+          yazılınca takvim o bakımın tarihine gider. Takvimde arızalar değil, planlı bakımlar görünür.
+        - Bakım kayıtları: yapılmış bakımların geçmişi; plansız bakım için "Yeni bakım"; tür ve teknisyen filtresi.
+        - Risk değerlendirme: her ekipmanın FMEA risk puanı (Olasılık × Şiddet × Tespit, 1-125) ve seviyesi
+          (Düşük < 25, Orta 25-59, Yüksek 60-99, Kritik ≥ 100). "Riskleri hesapla" ile yeniden hesaplanır
           (Standart FMEA veya Geçmiş veriye dayalı yöntem). Sağdaki 5×5 matriste bir kutuya tıklamak listeyi süzer.
-        - Yapay Zeka Tahmini: ML.NET modeli her ekipmanın önümüzdeki 30 gün içinde arıza yapma olasılığını tahmin eder;
-          sağda modelin başarısı ve en çok dikkate aldığı bilgiler. "Modeli Yeniden Eğit" güncel kayıtlarla eğitir.
-        - Her listede arama kutusu, Yenile ile Excel'e / PDF'e aktarma vardır.
+        - Yapay zeka tahmini: ML.NET modeli her ekipmanın önümüzdeki 30 gün içinde arıza yapma olasılığını tahmin eder;
+          sağda modelin başarısı ve en çok dikkate aldığı bilgiler. "Modeli yeniden eğit" güncel kayıtlarla eğitir.
+        - Raporlar: hazır raporlar; "PDF'e aktar" ile kaydedilir, "Yazdır" ile yazdırılır.
+        - Kullanıcılar: "Yeni kullanıcı", "Şifre sıfırla" ve "Pasifleştir" (sadece yönetici).
+        - Her listede arama kutusu ve sağ üstte "Dışa aktar" düğmesi (Excel'e / PDF'e aktar) vardır.
+        - Üst çubukta: hızlı arama (Ctrl+K), "Asistan" ve açık / koyu tema düğmeleri. Sol altta kullanıcı adına
+          tıklayınca "Şifremi değiştir", "Yazı boyutu" ve "Çıkış yap" açılır.
         - Roller: Yönetici her şeyi yapar; Teknisyen arıza, bakım, risk ve yapay zeka ekranlarını kullanır;
           Operatör ekipmanları görür ve arıza bildirir.
         """;
