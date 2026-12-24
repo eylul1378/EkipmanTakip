@@ -60,6 +60,9 @@ public partial class AnaForm : DirectXForm
         .icerik{flex-grow:1;}
         """;
 
+    /// <summary>Üst çubukta tıklanabilen öğelerin kimlikleri.</summary>
+    private static readonly string[] BaslikDugmeleri = { "btnMenu", "btnAra", "btnAsistan", "btnTema" };
+
     private readonly List<MenuOgesi> _ekranlar;
     private readonly KenarMenu menu;
     private readonly SvgImageCollection _baslikResimleri = new();
@@ -185,6 +188,22 @@ public partial class AnaForm : DirectXForm
         var tercihler = KullaniciTercihleri.Yukle();
         tercihler.MenuDar = menu.Dar;
         tercihler.Kaydet();
+    }
+
+    /// <summary>
+    /// Windows üst çubuğun tamamını pencereyi taşıma alanı sayar ve oradaki tıklamaları düğmelere iletmez. Fare bir
+    /// düğmenin üzerindeyse o noktanın taşıma alanı olmadığı bildirilir; düğme dışındaki yerlerden pencere yine taşınır.
+    /// </summary>
+    protected override void WndProc(ref Message m)
+    {
+        const int WM_NCHITTEST = 0x84, HTCLIENT = 1, HTCAPTION = 2;
+        base.WndProc(ref m);
+        if (m.Msg != WM_NCHITTEST || m.Result != HTCAPTION)
+            return;
+        long konum = m.LParam.ToInt64();
+        var fare = PointToClient(new Point((short)(konum & 0xFFFF), (short)((konum >> 16) & 0xFFFF)));
+        if (BaslikDugmeleri.Any(d => FindElementById(d)?.AbsoluteBounds.Contains(fare) == true))
+            m.Result = HTCLIENT;
     }
 
     /// <summary>Ctrl+K her ekranda hızlı aramayı açar, Ctrl+B menüyü daraltır.</summary>
