@@ -59,12 +59,12 @@ public class RaporlarModulu : ModulKontrolu
     private readonly KartPanel kart = new() { Name = "raporKarti", Dock = DockStyle.Fill };
     private readonly PanelControl pnlFiltre = new() { Dock = DockStyle.Top, BorderStyle = BorderStyles.NoBorder };
     private readonly LabelControl lblAralik = new() { Text = "Tarih aralığı:" };
-    private readonly DateEdit dtBaslangic = new() { Name = "dtBaslangic", Width = 135 };
-    private readonly DateEdit dtBitis = new() { Name = "dtBitis", Width = 135 };
-    private readonly ComboBoxEdit cmbHizli = new() { Name = "cmbHizliAralik", Width = 120 };
+    private readonly DateEdit dtBaslangic = new() { Name = "dtBaslangic", Width = TemaYoneticisi.Px(108) };
+    private readonly DateEdit dtBitis = new() { Name = "dtBitis", Width = TemaYoneticisi.Px(108) };
+    private readonly ComboBoxEdit cmbHizli = new() { Name = "cmbHizliAralik", Width = TemaYoneticisi.Px(96) };
     private readonly LabelControl lblEkipman = new() { Text = "Ekipman:" };
-    private readonly SearchLookUpEdit cmbEkipman = new() { Name = "cmbEkipman", Width = 320 };
-    private readonly SimpleButton btnOlustur = new() { Name = "btnRaporuOlustur", Text = "Raporu oluştur", Width = 160, Height = 32 };
+    private readonly SearchLookUpEdit cmbEkipman = new() { Name = "cmbEkipman", Width = TemaYoneticisi.Px(256) };
+    private readonly SimpleButton btnOlustur = new() { Name = "btnRaporuOlustur", Text = "Raporu oluştur", Width = TemaYoneticisi.Px(130), Height = TemaYoneticisi.Px(27) };
     private readonly DocumentViewer onizleme = new() { Name = "raporOnizleme", Dock = DockStyle.Fill };
 
     public RaporlarModulu()
