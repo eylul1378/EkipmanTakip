@@ -55,8 +55,10 @@ public class HtmlKutu : HtmlContentControl
         Zemin = Renkler.Simdiki.Zemin;
         ElementMouseClick += (_, e) =>
         {
-            if (e.Button == MouseButtons.Left && TiklananKimlik(e.Element) is { } kimlik)
-                OnTiklandi(kimlik);
+            if (e.Button != MouseButtons.Left || TiklananKimlik(e.Element) is not { } kimlik)
+                return;
+            TiklananYer = new Point(e.X, e.Y);
+            OnTiklandi(kimlik);
         };
     }
 
@@ -74,6 +76,9 @@ public class HtmlKutu : HtmlContentControl
             Appearance.Options.UseBackColor = true;
         }
     }
+
+    /// <summary>Son tıklamanın kutu içindeki yeri (açılır menü buna göre yerleşir).</summary>
+    protected Point TiklananYer { get; private set; }
 
     protected virtual void OnTiklandi(string kimlik) => Tiklandi?.Invoke(this, kimlik);
 
@@ -150,7 +155,7 @@ public class HtmlKutu : HtmlContentControl
 
     /// <summary>Sığmayacak kadar uzun yazının sonunu "…" ile keser.</summary>
     public static string Kisalt(string metin, int uzunluk)
-        => metin.Length <= uzunluk ? metin : metin[..(uzunluk - 1)].TrimEnd() + "…";
+        => metin.Length <= uzunluk ? metin : metin[..Math.Max(0, uzunluk - 1)].TrimEnd() + "…";
 
     /// <summary>Kutunun HTML ölçüsüyle yüksekliği; içeriğin alta kadar uzaması gerektiğinde kullanılır.</summary>
     protected int HtmlYuksekligi(int enAz) => Math.Max(TemaYoneticisi.Css(enAz), (int)(Height / TemaYoneticisi.EkranOlcegi));

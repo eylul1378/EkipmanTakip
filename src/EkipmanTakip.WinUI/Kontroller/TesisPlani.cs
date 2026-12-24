@@ -61,7 +61,8 @@ public class TesisPlani : HtmlKart
     protected override void OnSizeChanged(EventArgs e)
     {
         base.OnSizeChanged(e);
-        if (_lokasyonlar.Count > 0)
+        // Pencere simge durumuna küçültülünce kart birkaç piksele iner; o hâlde plan çizilmez, büyüyünce yeniden çizilir.
+        if (_lokasyonlar.Count > 0 && Width > TemaYoneticisi.Px(200))
             Ciz();
     }
 
