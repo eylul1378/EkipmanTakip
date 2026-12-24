@@ -119,7 +119,7 @@ internal static class ModernGorunum
                 return;
             e.Cache.FillRectangle(r.Kart, e.Bounds);
             e.Cache.FillRectangle(r.Ayrac, new Rectangle(e.Bounds.X, e.Bounds.Bottom - 1, e.Bounds.Width, 1));
-            e.Info.Appearance.DrawString(e.Cache, e.Info.Caption, e.Info.CaptionRect);
+            BaslikYazisiniCiz(e);
             // Sıralama oku ve süzgeç düğmesi; çizim alanı (Cache) verilmeden çizilirse hata oluşur.
             e.Info.InnerElements.DrawObjects(e.Info, e.Cache, Point.Empty);
             e.Handled = true;
@@ -135,6 +135,36 @@ internal static class ModernGorunum
                 RozetCiz(e, r);
         };
     }
+
+    /// <summary>
+    /// Sütun başlığını yazar. Filtre ve sıralama simgeleri yazıya ayrılan yeri daraltır; yazı sığmazsa baş harfleri
+    /// kaybolmasın diye soldan başlar ve sonu "..." ile kısalır.
+    /// </summary>
+    private static void BaslikYazisiniCiz(ColumnHeaderCustomDrawEventArgs e)
+    {
+        var yazi = e.Info.Appearance;
+        var alan = e.Info.CaptionRect;
+        // Yazı, sağdaki ilk simgeye kadar olan yerin tamamını kullanır (simgenin çevresindeki boşluk dahil).
+        int sag = e.Bounds.Right - TemaYoneticisi.Px(8);
+        foreach (DrawElementInfo simge in e.Info.InnerElements)
+        {
+            if (simge.Visible && simge.ElementInfo.Bounds.Width > 0)
+                sag = Math.Min(sag, simge.ElementInfo.Bounds.Left + TemaYoneticisi.Px(5));
+        }
+        alan.Width = Math.Max(alan.Width, sag - alan.X);
+        bool sigiyor = e.Cache.CalcTextSize(e.Info.Caption, yazi.GetFont()).Width <= alan.Width + 1;
+        using var bicim = new StringFormat(StringFormatFlags.NoWrap)
+        {
+            Alignment = sigiyor && yazi.TextOptions.HAlignment == HorzAlignment.Far ? StringAlignment.Far : StringAlignment.Near,
+            LineAlignment = StringAlignment.Center,
+            Trimming = sigiyor ? StringTrimming.None : StringTrimming.EllipsisCharacter,
+        };
+        e.Cache.DrawString(e.Info.Caption, yazi.GetFont(), yazi.GetForeColor(), alan, bicim);
+    }
+
+    /// <summary>Sütun başlığının, filtre simgesi de görünürken kesilmeden sığacağı en az genişlik.</summary>
+    public static int BaslikGenisligi(Graphics g, string baslik, Font font)
+        => DevExpress.Utils.Text.TextUtils.GetStringSize(g, baslik, font).Width + TemaYoneticisi.Px(39);
 
     /// <summary>Durum bilgisi taşıyan enum değerinin rozet rengi.</summary>
     public static Color? EnumRengi(Enum deger) => deger switch

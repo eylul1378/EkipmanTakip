@@ -119,15 +119,15 @@ public class RiskDegerlendirmeModulu : ListeModulu
     protected override void SutunlariOlustur()
     {
         SutunEkle("Ekipman.Kod", "Ekipman").MinWidth = 85;
-        SutunEkle("Ekipman.Ad", "Ekipman Adı").MinWidth = 150;
-        SutunEkle("Ekipman.Kategori.Ad", "Kategori").MinWidth = 120;
+        SutunEkle("Ekipman.Ad", "Ekipman Adı").MinWidth = 135;
+        SutunEkle("Ekipman.Kategori.Ad", "Kategori").MinWidth = 105;
         SutunEkle("Ekipman.Kritiklik", "Kritiklik").MinWidth = 100;
         SayiSutunuEkle(nameof(RiskDegerlendirmesi.Olasilik), "Olasılık", "0").MinWidth = 88;
         SayiSutunuEkle(nameof(RiskDegerlendirmesi.Siddet), "Şiddet", "0").MinWidth = 80;
         SayiSutunuEkle(nameof(RiskDegerlendirmesi.Tespit), "Tespit", "0").MinWidth = 62;
 
         // Risk puanı 0-125 arası bir çubukla gösterilir (bkz. PuaniCiz).
-        SutunEkle(nameof(RiskDegerlendirmesi.RiskPuani), "Risk Puanı").MinWidth = 160;
+        SutunEkle(nameof(RiskDegerlendirmesi.RiskPuani), "Risk Puanı").MinWidth = 120;
 
         SutunEkle(nameof(RiskDegerlendirmesi.RiskSeviyesi), "Seviye").MinWidth = 80;
         // Yapay zekanın 30 günlük arıza olasılığı (Yapay Zeka Tahmini ekranıyla aynı değer).

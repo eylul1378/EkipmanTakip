@@ -158,8 +158,11 @@ public partial class ListeModulu : ModulKontrolu
         if (ilkYukleme)
         {
             SutunlariOlustur();
+            using var g = gridControl.CreateGraphics();
             foreach (GridColumn sutun in gridView.Columns)
-                sutun.MinWidth = (int)(sutun.MinWidth * TemaYoneticisi.Olcek); // büyük yazı boyutunda sütunlar da genişler
+                // Büyük yazı boyutunda sütunlar da genişler; başlık, filtre simgesi çıkınca da kesilmez.
+                sutun.MinWidth = Math.Max((int)(sutun.MinWidth * TemaYoneticisi.Olcek),
+                    ModernGorunum.BaslikGenisligi(g, sutun.GetCaption(), gridView.Appearance.HeaderPanel.Font));
             _sutunlarHazir = true;
         }
 
