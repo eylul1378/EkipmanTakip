@@ -35,7 +35,7 @@ public class DurumCubugu : PanelControl
         _lblSurum.Text = $"Ekipman Takip Sistemi  v{surum?.Major}.{surum?.Minor}";
 
         // Sola yaslanan kontrollerde en son eklenen en sola yerleşir; bu yüzden sağdan sola eklenir.
-        _lblSurum.Dock = DockStyle.Right;
+        _lblSurum.Dock = DockStyle.None; // sağdaki yeri OnLayout içinde verilir
         Controls.Add(_lblSurum);
         Controls.Add(_lblOturum);
         Controls.Add(Ayrac());
@@ -84,11 +84,12 @@ public class DurumCubugu : PanelControl
         base.Dispose(disposing);
     }
 
-    /// <summary>Dar pencerede sürüm yazısı diğer bilgilerin üstüne binmesin diye gizlenir.</summary>
+    /// <summary>Sürüm yazısı sağa yerleştirilir; dar pencerede diğer bilgilerin üstüne binmesin diye gizlenir.</summary>
     protected override void OnLayout(LayoutEventArgs e)
     {
         base.OnLayout(e);
         bool sigiyor = _lblOturum.Right + _lblSurum.PreferredSize.Width + Padding.Horizontal < Width;
+        _lblSurum.SetBounds(Width - Padding.Right - _lblSurum.Width, 0, _lblSurum.Width, Height);
         if (_lblSurum.Visible != sigiyor)
             _lblSurum.Visible = sigiyor;
     }

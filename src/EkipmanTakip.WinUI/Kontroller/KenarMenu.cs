@@ -110,6 +110,13 @@ public class KenarMenu : HtmlKutu
         Ciz();
     }
 
+    /// <summary>Tema veya yazı boyutu değişince menünün renkleri, yazıları ve genişliği yenilenir.</summary>
+    public void GorunumuYenile()
+    {
+        Width = TemaYoneticisi.Px(Genislik);
+        Ciz();
+    }
+
     public void Ciz()
     {
         var r = Renkler.Simdiki;

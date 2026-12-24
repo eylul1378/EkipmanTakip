@@ -125,8 +125,8 @@ internal static class TemaYoneticisi
     };
 
     /// <summary>
-    /// Yazı boyutunu kaydeder ve varsayılan yazı tipini değiştirir. DevExpress kontrolleri yazı tipini
-    /// oluşturulurken aldığı için yeni boyut, ana pencere yeniden açılınca görünür.
+    /// Yazı boyutunu kaydeder ve varsayılan yazı tipini değiştirir. Ölçüler ekranlar oluşturulurken hesaplandığı
+    /// için ana pencere bundan sonra ekranlarını yeniden oluşturur.
     /// </summary>
     public static void YaziBoyutunuAyarla(int sira)
     {

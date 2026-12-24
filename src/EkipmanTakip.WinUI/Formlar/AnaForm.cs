@@ -70,29 +70,22 @@ public partial class AnaForm : DirectXForm
 
     // Açılmış ekranlar saklanır; aynı ekrana dönülünce baştan kurulmaz, hemen görünür ve verisi arkada yenilenir.
     private readonly Dictionary<string, ModulKontrolu> _acikEkranlar = new();
+    private int _hazirlikSirasi;
 
     // Sağdaki asistan paneli; ilk açılışta oluşturulur.
     private AsistanPaneli? _asistanPaneli;
 
-    // Açılışta gösterilecek ekran (yazı boyutu değişip pencere yeniden açılınca aynı ekrana dönülür).
-    private readonly string? _acilacakModul;
-
     /// <summary>Kullanıcı "Çıkış Yap" dediyse true: Program tekrar giriş ekranını açar.</summary>
     public bool OturumKapatildi { get; private set; }
 
-    /// <summary>Yazı boyutu değiştiyse true: Program ana pencereyi aynı oturumla yeniden açar.</summary>
-    public bool YenidenAcilsin { get; private set; }
-
-    /// <summary>Açık olan ekranın kimliği (pencere yeniden açılınca bu ekrana dönülür).</summary>
-    public string? AcikModulAdi { get; private set; }
+    // Açık olan ekranın kimliği (tema veya yazı boyutu değişince aynı ekrana dönülür).
+    private string? _acikEkran;
 
     private bool AsistanAcik => _asistanPaneli is { Visible: true };
 
-    /// <param name="acilacakModul">Açılışta gösterilecek ekranın kimliği; null ise Gösterge.</param>
-    public AnaForm(string? acilacakModul = null)
+    public AnaForm()
     {
         InitializeComponent();
-        _acilacakModul = acilacakModul;
         IconOptions.SvgImage = Ikonlar.Logo();
         HtmlImages = _baslikResimleri;
         HtmlElementMouseClick += (_, e) =>
@@ -121,7 +114,7 @@ public partial class AnaForm : DirectXForm
         anaKonteyner.Appearance.BackColor = Renkler.Simdiki.Zemin;
         anaKonteyner.Appearance.Options.UseBackColor = true;
         BaslikCubugunuCiz();
-        menu.Ciz();
+        menu.GorunumuYenile();
 
         _durumCubugu?.Dispose();
         _durumCubugu = new DurumCubugu { Name = "durumCubugu" };
@@ -230,15 +223,25 @@ public partial class AnaForm : DirectXForm
             await ModulAcAsync(secim);
     }
 
-    /// <summary>Açık / koyu renkler değişir; ekran yeni renklerle yeniden oluşturulur.</summary>
     private async Task TemayiDegistirAsync()
     {
         TemaYoneticisi.KoyuTemaAyarla(!TemaYoneticisi.KoyuMu);
+        await GorunumuYenileAsync();
+    }
+
+    /// <summary>
+    /// Tema veya yazı boyutu değişince pencere kapanmadan her şey yeni görünümle çizilir ve aynı ekrana dönülür.
+    /// </summary>
+    private async Task GorunumuYenileAsync()
+    {
+        govde.SuspendLayout();
         GorunumuUygula();
-        _asistanPaneli?.RenkleriUygula();
-        EkranlariBirak(); // eski renklerle çizilmiş ekranlar kullanılmaz
-        if (AcikModulAdi != null)
-            await ModulAcAsync(new EkranIstegi(AcikModulAdi));
+        _asistanPaneli?.GorunumuYenile();
+        govde.ResumeLayout();
+        EkranlariBirak(); // eski görünümle oluşturulmuş ekranlar kullanılmaz
+        if (_acikEkran != null)
+            await ModulAcAsync(new EkranIstegi(_acikEkran));
+        await EkranlariOnHazirlaAsync();
     }
 
     private async Task AsistaniGosterAsync(bool goster)
@@ -273,14 +276,12 @@ public partial class AnaForm : DirectXForm
             .Goster(menu, menu.KullaniciKarti, 272);
     }
 
-    private void YaziBoyutunuDegistir(int sira)
+    private async void YaziBoyutunuDegistir(int sira)
     {
         if (sira == TemaYoneticisi.YaziBoyutu)
             return;
         TemaYoneticisi.YaziBoyutunuAyarla(sira);
-        // Yeni yazı boyutu kontroller yeniden oluşturulunca uygulanır: pencere aynı oturum ve ekranla yeniden açılır.
-        YenidenAcilsin = true;
-        Close();
+        await GorunumuYenileAsync();
     }
 
     private void SifremiDegistir()
@@ -307,7 +308,7 @@ public partial class AnaForm : DirectXForm
 
     private async void AnaForm_Load(object? sender, EventArgs e)
     {
-        await ModulAcAsync(new EkranIstegi(_ekranlar.Any(o => o.Kimlik == _acilacakModul) ? _acilacakModul! : Ekranlar.Gosterge));
+        await ModulAcAsync(new EkranIstegi(Ekranlar.Gosterge));
         await EkranlariOnHazirlaAsync();
     }
 
@@ -344,7 +345,7 @@ public partial class AnaForm : DirectXForm
         anaKonteyner.ResumeLayout();
 
         _aktifModul = yeniModul;
-        AcikModulAdi = ekran.Kimlik;
+        _acikEkran = ekran.Kimlik;
         menu.Secili = ekran.Kimlik;
         Text = $"{yeniModul.Baslik} - Ekipman Takip Sistemi";
 
@@ -389,10 +390,11 @@ public partial class AnaForm : DirectXForm
     /// </summary>
     private async Task EkranlariOnHazirlaAsync()
     {
+        int sira = ++_hazirlikSirasi;
         foreach (var ekran in _ekranlar.OrderBy(o => o.Kimlik == Ekranlar.Raporlar))
         {
             await Task.Delay(150); // arada kullanıcının tıklamaları işlenir
-            if (IsDisposed)
+            if (IsDisposed || sira != _hazirlikSirasi) // görünüm değiştiyse hazırlık baştan başlamıştır
                 return;
             if (_acikEkranlar.ContainsKey(ekran.Kimlik))
                 continue;
@@ -410,6 +412,9 @@ public partial class AnaForm : DirectXForm
             }
             catch (Exception ex)
             {
+                // Görünüm değiştiği için kapatılan ekranın yarım kalan yüklemesi hata sayılmaz.
+                if (modul.IsDisposed)
+                    continue;
                 // Hazırlanamayan ekran menüden açılınca baştan kurulur; hata varsa o zaman gösterilir.
                 HataYoneticisi.Logla(ex);
                 if (modul != _aktifModul)

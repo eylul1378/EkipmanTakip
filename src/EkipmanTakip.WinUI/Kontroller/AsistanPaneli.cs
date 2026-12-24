@@ -35,6 +35,7 @@ public class AsistanPaneli : XtraUserControl
     private const int Kenar = 10, Aralik = 8;
     private readonly PanelControl pnlAlt = new() { Dock = DockStyle.Bottom, Height = 92, BorderStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder, Padding = new Padding(8, 6, 8, 8) };
     private readonly MemoEdit txtSoru = new() { Name = "txtSoru", Dock = DockStyle.Fill };
+    private readonly PanelControl bosluk = new() { Dock = DockStyle.Right, Width = 6, BorderStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder };
     private readonly SimpleButton btnGonder = new() { Name = "btnGonder", Text = "Gönder", Dock = DockStyle.Right, Width = 80 };
 
     /// <summary>Panel kapatma düğmesine basılınca.</summary>
@@ -43,12 +44,8 @@ public class AsistanPaneli : XtraUserControl
     public AsistanPaneli(Func<string?> aktifEkran)
     {
         _aktifEkran = aktifEkran;
-        Width = 400;
 
         // Üst şerit: başlık, durum, yeni sohbet ve kapat düğmeleri
-        lblBaslik.Appearance.Font = new Font(Renkler.KalinYaziTipi, TemaYoneticisi.Yazi(13f));
-        lblBaslik.Location = new Point(10, 4);
-        lblDurum.Location = new Point(12, 30);
         lblDurum.Appearance.ForeColor = Renkler.Simdiki.Silik;
         foreach (var (dugme, ikon) in new[] { (btnTemizle, Ikonlar.Yenile), (btnKapat, Ikonlar.Kapat) })
         {
@@ -70,7 +67,6 @@ public class AsistanPaneli : XtraUserControl
         txtSoru.KeyDown += SoruKutusuTusBasildi;
         ModernGorunum.BirincilDugme(btnGonder);
         btnGonder.Click += async (_, _) => await GonderVeyaDurdurAsync();
-        var bosluk = new Panel { Dock = DockStyle.Right, Width = 6 };
         pnlAlt.Controls.AddRange(new Control[] { txtSoru, bosluk, btnGonder });
 
         akis.Resize += (_, _) => Yerlestir();
@@ -79,14 +75,23 @@ public class AsistanPaneli : XtraUserControl
         Controls.Add(pnlAlt);
         Controls.Add(pnlUst);
 
-        RenkleriUygula();
+        GorunumuYenile();
         YeniSohbet();
     }
 
-    /// <summary>Panelin zeminlerini seçili temanın renkleriyle boyar (açık / koyu geçişinde yeniden çağrılır).</summary>
-    public void RenkleriUygula()
+    /// <summary>Paneli seçili temanın renkleri ve yazı boyutuyla düzenler; biri değişince yeniden çağrılır, sohbet silinmez.</summary>
+    public void GorunumuYenile()
     {
         var r = Renkler.Simdiki;
+        Width = TemaYoneticisi.Px(320);
+        lblBaslik.Appearance.Font = new Font(Renkler.KalinYaziTipi, TemaYoneticisi.Yazi(13f));
+        lblBaslik.Location = new Point(10, 4);
+        lblDurum.Location = new Point(12, 4 + lblBaslik.PreferredSize.Height);
+        pnlUst.Height = lblDurum.Top + lblDurum.PreferredSize.Height + 12;
+        pnlAlt.Height = TemaYoneticisi.Px(74);
+        btnGonder.Width = TemaYoneticisi.Px(64);
+        bosluk.Appearance.BackColor = r.Kart;
+        bosluk.Appearance.Options.UseBackColor = true;
         Appearance.BackColor = r.Kart;
         Appearance.Options.UseBackColor = true;
         foreach (var panel in new[] { pnlUst, pnlAlt })
@@ -100,9 +105,10 @@ public class AsistanPaneli : XtraUserControl
         btnKapat.ImageOptions.SvgImage = Ikonlar.Getir(Ikonlar.Kapat);
         foreach (var balon in akis.Controls.OfType<LabelControl>())
             BalonuBoya(balon);
+        Yerlestir();
     }
 
-    /// <summary>Kullanıcının mesajı mavi, asistanın cevabı açık gri balonda görünür.</summary>
+    /// <summary>Kullanıcının mesajı mor, asistanın cevabı açık gri balonda görünür.</summary>
     private static void BalonuBoya(LabelControl balon)
     {
         var r = Renkler.Simdiki;
@@ -137,20 +143,23 @@ public class AsistanPaneli : XtraUserControl
     {
         _iptal?.Cancel();
         _asistan.Temizle();
-        foreach (Control c in akis.Controls.Cast<Control>().ToList())
-            c.Dispose();
+        Kaldir(akis.Controls.Cast<Control>());
 
         BalonEkle("Merhaba! Ekipmanlar, arızalar, bakımlar ve riskler hakkında sorabilir ya da programın " +
                   "nasıl kullanılacağını öğrenebilirsiniz. Cevaplar veritabanındaki güncel kayıtlara dayanır.", kullanici: false);
-        var sorular = new FlowLayoutPanel { AutoSize = true, FlowDirection = FlowDirection.TopDown, WrapContents = false, Name = "hazirSorular" };
         foreach (var soru in HazirSorular)
         {
-            var dugme = new SimpleButton { Text = soru, AutoSize = true, Margin = new Padding(0, 2, 0, 2), Name = "hazirSoru" };
+            var dugme = new SimpleButton { Text = soru, AutoSize = true, Padding = new Padding(8, 3, 8, 3), Name = "hazirSoru" };
             dugme.Click += async (_, _) => { txtSoru.Text = soru; await GonderVeyaDurdurAsync(); };
-            sorular.Controls.Add(dugme);
+            akis.Controls.Add(dugme);
         }
-        akis.Controls.Add(sorular);
         Yerlestir();
+    }
+
+    private static void Kaldir(IEnumerable<Control> kontroller)
+    {
+        foreach (var kontrol in kontroller.ToList())
+            kontrol.Dispose();
     }
 
     private async void SoruKutusuTusBasildi(object? sender, KeyEventArgs e)
@@ -174,8 +183,7 @@ public class AsistanPaneli : XtraUserControl
             return;
 
         txtSoru.Text = string.Empty;
-        if (akis.Controls["hazirSorular"] is { } hazir)
-            hazir.Dispose(); // ilk sorudan sonra hazır sorular kalkar
+        Kaldir(akis.Controls.OfType<SimpleButton>()); // ilk sorudan sonra hazır sorular kalkar
         BalonEkle(soru, kullanici: true);
         var cevapBalonu = BalonEkle("Düşünüyor...", kullanici: false);
         var yazilan = string.Empty;
