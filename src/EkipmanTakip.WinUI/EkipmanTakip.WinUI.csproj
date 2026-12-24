@@ -14,6 +14,7 @@
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows</TargetFramework>
+    <AssemblyTitle>Ekipman Takip Sistemi</AssemblyTitle>
     <ApplicationIcon>Kaynaklar\logo.ico</ApplicationIcon>
     <!-- Sadece Türkçe dil dosyaları alınır (diğer dillerin kaynakları kurulum paketini büyütmesin). -->
     <SatelliteResourceLanguages>tr</SatelliteResourceLanguages>
