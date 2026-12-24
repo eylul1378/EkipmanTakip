@@ -1,5 +1,4 @@
 using DevExpress.Utils;
-using DevExpress.Utils.Menu;
 using DevExpress.XtraEditors;
 using DevExpress.XtraSplashScreen;
 using EkipmanTakip.Business.Concrete;
@@ -266,29 +265,12 @@ public partial class AnaForm : DirectXForm
 
     private void KullaniciMenusunuGoster()
     {
-        var acilan = new DXPopupMenu();
-        DXMenuItem Oge(string ad, string ikon, Action islem)
-        {
-            var oge = new DXMenuItem(ad, (_, _) => islem());
-            oge.ImageOptions.SvgImage = Ikonlar.Getir(ikon);
-            return oge;
-        }
-
-        acilan.Items.Add(Oge("Şifremi değiştir", Ikonlar.Kilit, SifremiDegistir));
-        var boyutlar = new DXSubMenuItem("Yazı boyutu");
-        boyutlar.ImageOptions.SvgImage = Ikonlar.Getir(Ikonlar.YaziBoyutu);
-        for (int i = 0; i < TemaYoneticisi.YaziBoyutlari.Length; i++)
-        {
-            int sira = i;
-            var secenek = new DXMenuCheckItem(TemaYoneticisi.YaziBoyutlari[i].Ad, i == TemaYoneticisi.YaziBoyutu);
-            secenek.CheckedChanged += (_, _) => YaziBoyutunuDegistir(sira);
-            boyutlar.Items.Add(secenek);
-        }
-        acilan.Items.Add(boyutlar);
-        var cikis = Oge("Çıkış yap", Ikonlar.Cikis, CikisYap);
-        cikis.BeginGroup = true;
-        acilan.Items.Add(cikis);
-        MenuManagerHelper.ShowMenu(acilan, LookAndFeel, null, menu, menu.PointToClient(MousePosition));
+        new AcilirMenu()
+            .Ekle("Şifremi değiştir", Ikonlar.Kilit, SifremiDegistir)
+            .SecenekEkle("Yazı boyutu", Ikonlar.YaziBoyutu, TemaYoneticisi.YaziBoyutlari.Select(b => b.Ad), TemaYoneticisi.YaziBoyutu, YaziBoyutunuDegistir)
+            .AyracEkle()
+            .Ekle("Çıkış yap", Ikonlar.Cikis, CikisYap, kirmizi: true)
+            .Goster(menu, menu.KullaniciKarti, 272);
     }
 
     private void YaziBoyutunuDegistir(int sira)

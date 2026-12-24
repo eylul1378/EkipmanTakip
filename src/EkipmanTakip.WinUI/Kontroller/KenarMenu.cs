@@ -39,6 +39,9 @@ public class KenarMenu : HtmlKutu
         .rol{color:~Soluk;font-size:12px;}
         """;
 
+    /// <summary>Pencere kısaysa eklenir: satırlar sıklaşır, menü kaydırma çubuğu çıkmadan sığar.</summary>
+    private const string SikStil = ".o{height:31px;margin-bottom:1px;} .g{padding:5px 12px 3px 12px;} .cz{margin:5px 12px;}";
+
     private readonly IReadOnlyList<MenuOgesi> _ogeler;
     private readonly Dictionary<string, int> _rozetler = new();
     private string? _secili;
@@ -111,8 +114,13 @@ public class KenarMenu : HtmlKutu
     {
         var r = Renkler.Simdiki;
         Zemin = r.Zemin;
-        // Pencere kısaysa menü kaydırılır: ekran satırları, grup başlıkları ve kullanıcı kartı için gereken yükseklik.
-        int enAz = _ogeler.Count * 42 + _ogeler.Select(o => o.Grup).Where(g => g.Length > 0).Distinct().Count() * (_dar ? 19 : 36) + 90;
+        // Ekran satırları, grup başlıkları ve kullanıcı kartı için gereken yükseklik. Pencere kısaysa önce satırlar
+        // sıklaştırılır, o da yetmezse menü kaydırılır.
+        int grupSayisi = _ogeler.Select(o => o.Grup).Where(g => g.Length > 0).Distinct().Count();
+        int enAz = _ogeler.Count * 42 + grupSayisi * (_dar ? 19 : 36) + 90;
+        bool sik = Height / (double)TemaYoneticisi.EkranOlcegi < TemaYoneticisi.Css(enAz);
+        if (sik)
+            enAz = _ogeler.Count * 34 + grupSayisi * (_dar ? 11 : 25) + 82;
         var html = new StringBuilder($"<div class='kok yan'><div class='ic' style='height:{HtmlYuksekligi(enAz) - TemaYoneticisi.Css(22)}px'>");
         string grup = string.Empty;
         foreach (var o in _ogeler)
@@ -148,12 +156,16 @@ public class KenarMenu : HtmlKutu
                   $"<div class='bos'></div>{Ikon(Ikonlar.Asagi, r.Silik, "ik")}</div>");
         }
         html.Append("</div></div>");
-        Yaz(html.ToString(), Stil);
+        Yaz(html.ToString(), sik ? Stil + SikStil : Stil);
     }
 
     public static string BasHarfler(string? ad, string? soyad)
         => string.Concat(new[] { ad, soyad }.Where(m => !string.IsNullOrWhiteSpace(m)).Select(m => m!.Trim()[..1]))
                  .ToUpper(System.Globalization.CultureInfo.GetCultureInfo("tr-TR"));
+
+    /// <summary>Alttaki kullanıcı kartının yeri; kullanıcı menüsü bunun üstünde açılır.</summary>
+    public Rectangle KullaniciKarti
+        => Rectangle.FromLTRB(TemaYoneticisi.Px(14), Height - TemaYoneticisi.Px(72), Width - TemaYoneticisi.Px(6), Height - TemaYoneticisi.Px(14));
 
     protected override void OnTiklandi(string kimlik)
     {

@@ -1,6 +1,5 @@
 using System.ComponentModel;
 using DevExpress.Utils.Html;
-using DevExpress.Utils.Menu;
 using EkipmanTakip.WinUI.Altyapi;
 
 namespace EkipmanTakip.WinUI.Kontroller;
@@ -126,15 +125,10 @@ public class KomutSeridi : HtmlKutu
 
     private void MenuGoster(Komut komut)
     {
-        var menu = new DXPopupMenu();
+        var menu = new AcilirMenu();
         foreach (var alt in komut.AltKomutlar)
-        {
-            var oge = new DXMenuItem(alt.Ad) { Enabled = alt.Etkin };
-            if (alt.Ikon != null)
-                oge.ImageOptions.SvgImage = Ikonlar.Getir(alt.Ikon);
-            oge.Click += async (_, _) => await CalistirAsync(alt);
-            menu.Items.Add(oge);
-        }
-        MenuManagerHelper.ShowMenu(menu, LookAndFeel, null, this, PointToClient(MousePosition));
+            menu.Ekle(alt.Ad, alt.Ikon, async () => await CalistirAsync(alt), alt.Etkin);
+        int yari = TemaYoneticisi.Px(18);
+        menu.Goster(this, new Rectangle(TiklananYer.X - yari, TiklananYer.Y - yari, 2 * yari, 2 * yari), 210);
     }
 }
