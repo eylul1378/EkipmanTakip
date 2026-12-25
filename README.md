@@ -6,7 +6,11 @@ Ekipmanların arızalarını kaydeden, periyodik bakımlarını planlayıp takip
 için FMEA yöntemiyle **arıza riski** hesaplayan ve **yapay zeka** ile yakın dönem arıza
 olasılığını tahmin eden bir Windows masaüstü otomasyon sistemidir.
 
-> Proje geliştirme aşamasındadır.
+> Proje tamamlanmıştır. Güncel sürüm: **1.1.2**
+
+**Proje raporu:** [PDF](docs/rapor/Proje-Raporu.pdf) · [Word](docs/rapor/Proje-Raporu.docx) —
+**Örnek PDF çıktıları:** [docs/rapor/ornek-ciktilar](docs/rapor/ornek-ciktilar) —
+**UML ve ER diyagramları:** [docs/diyagramlar](docs/diyagramlar)
 
 | Açılış ekranı | Giriş ekranı |
 |---|---|
@@ -37,6 +41,8 @@ olasılığını tahmin eden bir Windows masaüstü otomasyon sistemidir.
 | ![Şifre sıfırlama](docs/ekran-goruntuleri/25-sifre-sifirlama-formu.png) | ![Asistan paneli](docs/ekran-goruntuleri/26-asistan.png) |
 | **Koyu tema** | **Daraltılmış menü** |
 | ![Koyu tema](docs/ekran-goruntuleri/27-koyu-tema.png) | ![Daraltılmış menü](docs/ekran-goruntuleri/31-dar-menu.png) |
+| **Arızalar (liste görünümü)** | **Genel arama** |
+| ![Arızalar liste görünümü](docs/ekran-goruntuleri/32-ariza-listesi.png) | ![Genel arama](docs/ekran-goruntuleri/33-arama.png) |
 
 ## Görünüm
 
@@ -54,7 +60,8 @@ olasılığını tahmin eden bir Windows masaüstü otomasyon sistemidir.
   sayılar, grafikler ve tablolar yuvarlak köşeli kartlar içindedir.
 - Programın **logosu** risk renkleriyle (yeşil, sarı, turuncu, kırmızı) çizilmiş altıgen bir halka ve ortasında dişlidir; giriş ve açılış
   ekranında, pencere simgesinde ve PDF raporların başlığında kullanılır.
-- **Yazı boyutu** (Normal / Büyük / Çok büyük) üst çubuktan seçilir; projeksiyonda sunum için kullanışlıdır.
+- **Yazı boyutu** (Normal / Büyük / Çok büyük) sol alttaki kullanıcı menüsünden seçilir; program kapanmadan uygulanır.
+- **Bakım takviminde** arama yapılabilir; listede seçilen planın tarihine gidilir.
 - DevExpress'in kendi yazıları (mesaj kutusu düğmeleri, tablo menüleri, filtre ve dosya kaydetme pencereleri,
   takvim, rapor önizlemesi) **Türkçeye çevrilmiştir**.
 - Ana pencerenin altındaki **durum çubuğu** veritabanı bağlantısını, giriş yapan kullanıcıyı ve oturum süresini gösterir.
@@ -93,7 +100,7 @@ Her sonuçla birlikte bakım önerileri de üretilir.
   kategorinin arıza ortalaması vb. 10 özellik) ve sonraki 30 günde arıza yapıp yapmadığı.
 - **Ölçüm:** Model son 4 ayı hiç görmeden eğitilir, başarısı o 4 ayda ölçülür. Ekranda AUC, doğruluk,
   ve "en riskli bulduğu çeyrekte gerçek arıza oranı" gösterilir. Örnek veride AUC ≈ 0,74; en riskli
-  çeyrekte arıza oranı genel orana göre yaklaşık 1,8 kat yüksektir.
+  çeyrekte arıza oranı genel orana göre yaklaşık 1,7 kat yüksektir.
 - Modelin en çok dikkate aldığı bilgiler (permutation feature importance) grafikte gösterilir.
 - Model dosyaya kaydedilir; veriler değişince ya da "Modeli Yeniden Eğit" düğmesiyle yeniden eğitilir.
   Tahminler risk değerlendirmesi kayıtlarına da yazılır.
@@ -128,7 +135,7 @@ veya yazdırılabilir. Arıza ve bakım raporlarında tarih aralığı (bu ay, s
 Yönetici, **Kullanıcılar** ekranında kullanıcı ekler, rol verir (seçilen rolün yetkileri formda görünür),
 şifre sıfırlar ve kullanıcıyı pasifleştirir. Pasif kullanıcı giriş yapamaz ama geçmiş kayıtlarında adı kalır.
 Yönetici kendi hesabını pasifleştiremez, kendi rolünü değiştiremez; sistemde her zaman en az bir yönetici kalır.
-Her kullanıcı üst çubukta adına tıklayıp **Şifremi Değiştir** ile kendi şifresini değiştirebilir.
+Her kullanıcı sol altta adına tıklayıp **Şifremi Değiştir** ile kendi şifresini değiştirebilir.
 
 | Rol | Erişebildiği bölümler |
 |-----|-----------------------|
@@ -174,9 +181,11 @@ Bağlantı bilgileri kullanıcının kendi klasörüne (`%APPDATA%\EkipmanTakip\
 Sonradan değiştirmek için giriş ekranındaki **Veritabanı ayarları** bağlantısı kullanılır; veritabanına
 ulaşılamadığında da aynı pencere kendiliğinden açılır. Program, Windows'un **Uygulamalar** ayarından kaldırılır.
 
-| Kurulum sihirbazı | Kurulum tamamlandı | İlk açılış |
+| 1. Karşılama | 2. Klasör seçimi | 3. Onay |
 |---|---|---|
-| ![Kurulum sihirbazı](docs/ekran-goruntuleri/28-kurulum-sihirbazi.png) | ![Kurulum tamamlandı](docs/ekran-goruntuleri/29-kurulum-tamamlandi.png) | ![Veritabanı bağlantısı](docs/ekran-goruntuleri/30-veritabani-baglantisi.png) |
+| ![Karşılama](docs/ekran-goruntuleri/28-kurulum-sihirbazi.png) | ![Klasör seçimi](docs/ekran-goruntuleri/38-kurulum-klasoru.png) | ![Onay](docs/ekran-goruntuleri/39-kurulum-onayi.png) |
+| **4. Tamamlandı** | **5. İlk açılış** | |
+| ![Kurulum tamamlandı](docs/ekran-goruntuleri/29-kurulum-tamamlandi.png) | ![Veritabanı bağlantısı](docs/ekran-goruntuleri/30-veritabani-baglantisi.png) | |
 
 #### Kurulum paketini üretmek
 
@@ -210,7 +219,7 @@ Tablolar ilk açılışta otomatik oluşturulur.
 `appsettings.json` adıyla kopyalanır ve `Password=SIFRENIZI_YAZIN` kısmına PostgreSQL şifresi yazılır
 (`appsettings.json` şifre içerdiği için GitHub'a gönderilmez).
 
-Veritabanı boşsa örnek veriler (9 kategori, 154 ekipman, 10 lokasyon, 339 bakım planı ve son 2 yılın
+Veritabanı boşsa örnek veriler (9 kategori, 154 ekipman, 10 lokasyon, yaklaşık 330 bakım planı ve son 2 yılın
 yaklaşık 2000 arıza ve 1900 bakım kaydı) otomatik yüklenir.
 
 Örnek verileri baştan yüklemek için (elle girilen tüm kayıtlar silinir):
@@ -233,6 +242,6 @@ dotnet run --project src/EkipmanTakip.WinUI -- --ornek-veriyi-yenile
 dotnet test
 ```
 
-Birim testleri (şifreleme, doğrulama kuralları) ve entegrasyon testleri (servislerin gerçek
+Toplam 86 test vardır. Birim testleri (şifreleme, doğrulama kuralları, risk hesaplama) ve entegrasyon testleri (servislerin gerçek
 veritabanında çalışması) bulunur. Entegrasyon testleri geçici `ekipman_takip_test` veritabanını
 kullanır ve iş bitince siler.
