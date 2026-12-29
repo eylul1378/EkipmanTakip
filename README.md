@@ -6,7 +6,7 @@ Ekipmanların arızalarını kaydeden, periyodik bakımlarını planlayıp takip
 için FMEA yöntemiyle **arıza riski** hesaplayan ve **yapay zeka** ile yakın dönem arıza
 olasılığını tahmin eden bir Windows masaüstü otomasyon sistemidir.
 
-> Proje tamamlanmıştır. Güncel sürüm: **1.1.3**
+> Proje tamamlanmıştır. Güncel sürüm: **1.1.4**
 
 **Ders:** YMH219 – Nesne Tabanlı Programlama, Fırat Üniversitesi Teknoloji Fakültesi, Yazılım Mühendisliği<br>
 **Geliştiren:** Nihal Eylül İL
