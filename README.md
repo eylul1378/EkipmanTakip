@@ -6,7 +6,7 @@ Ekipmanların arızalarını kaydeden, periyodik bakımlarını planlayıp takip
 için FMEA yöntemiyle **arıza riski** hesaplayan ve **yapay zeka** ile yakın dönem arıza
 olasılığını tahmin eden bir Windows masaüstü otomasyon sistemidir.
 
-> Proje tamamlanmıştır. Güncel sürüm: **1.1.2**
+> Proje tamamlanmıştır. Güncel sürüm: **1.1.3**
 
 **Ders:** YMH219 – Nesne Tabanlı Programlama, Fırat Üniversitesi Teknoloji Fakültesi, Yazılım Mühendisliği<br>
 **Geliştiren:** Nihal Eylül İL
@@ -15,10 +15,11 @@ olasılığını tahmin eden bir Windows masaüstü otomasyon sistemidir.
 
 | Aranan | Yeri |
 |--------|------|
-| Proje raporu | [PDF](docs/rapor/Proje-Raporu.pdf) · [Word](docs/rapor/Proje-Raporu.docx) |
+| Proje raporu | [PDF](docs/rapor/Proje-Raporu.pdf) |
 | Programın ürettiği örnek PDF raporları | [docs/rapor/ornek-ciktilar](docs/rapor/ornek-ciktilar) |
 | GANT, UML (Use-Case, Class, Activity, Sequence, Interaction) ve ER diyagramları | [docs/diyagramlar](docs/diyagramlar) |
 | Bütün ekran ve formların görüntüleri | [docs/ekran-goruntuleri](docs/ekran-goruntuleri) |
+| Kurulum dosyaları (setup.exe) | [Releases / son sürüm](https://github.com/eylul1378/EkipmanTakip/releases/latest) |
 | Kaynak kodlar | [src](src) |
 | Testler | [tests](tests) |
 | Kurulum adımları | [Kurulum](#kurulum) |
@@ -114,7 +115,7 @@ Her sonuçla birlikte bakım önerileri de üretilir.
   kategorinin arıza ortalaması vb. 10 özellik) ve sonraki 30 günde arıza yapıp yapmadığı.
 - **Ölçüm:** Model son 4 ayı hiç görmeden eğitilir, başarısı o 4 ayda ölçülür. Ekranda AUC, doğruluk,
   ve "en riskli bulduğu çeyrekte gerçek arıza oranı" gösterilir. Örnek veride AUC ≈ 0,74; en riskli
-  çeyrekte arıza oranı genel orana göre yaklaşık 1,7 kat yüksektir.
+  çeyrekte arıza oranı genel orana göre yaklaşık 1,8 kat yüksektir.
 - Modelin en çok dikkate aldığı bilgiler (permutation feature importance) grafikte gösterilir.
 - Model dosyaya kaydedilir; veriler değişince ya da "Modeli Yeniden Eğit" düğmesiyle yeniden eğitilir.
   Tahminler risk değerlendirmesi kayıtlarına da yazılır.
@@ -198,11 +199,13 @@ Ayrıntılı tasarım için: [docs/TASARIM.md](docs/TASARIM.md)
 
 Bilgisayarda yalnızca **PostgreSQL 17** kurulu olmalıdır. .NET ve DevExpress dosyaları pakete dahildir.
 
-1. `setup.exe` çalıştırılır; Türkçe kurulum sihirbazı programı `C:\Program Files\Ekipman Takip Sistemi`
+1. [Releases](https://github.com/eylul1378/EkipmanTakip/releases/latest) sayfasından `setup.exe` ve `EkipmanTakipKurulum.msi`
+   dosyaları **aynı klasöre** indirilir.
+2. `setup.exe` çalıştırılır; Türkçe kurulum sihirbazı programı `C:\Program Files\Ekipman Takip Sistemi`
    klasörüne kurar, masaüstüne ve Başlat menüsüne **Ekipman Takip Sistemi** kısayolunu ekler.
-2. Program ilk açıldığında **Veritabanı Bağlantısı** penceresi çıkar. PostgreSQL kurulurken belirlenen
+3. Program ilk açıldığında **Veritabanı Bağlantısı** penceresi çıkar. PostgreSQL kurulurken belirlenen
    şifre yazılır, istenirse **Bağlantıyı Dene** ile kontrol edilip **Kaydet**'e basılır.
-3. Veritabanı yoksa program onu kendisi oluşturur ve örnek verileri yükler; ardından giriş ekranı açılır.
+4. Veritabanı yoksa program onu kendisi oluşturur ve örnek verileri yükler; ardından giriş ekranı açılır.
 
 Bağlantı bilgileri kullanıcının kendi klasörüne (`%APPDATA%\EkipmanTakip\appsettings.json`) kaydedilir.
 Sonradan değiştirmek için giriş ekranındaki **Veritabanı ayarları** bağlantısı kullanılır; veritabanına
