@@ -146,7 +146,7 @@ namespace EkipmanTakip.WinUI.Formlar
             this.lblSurum.Name = "lblSurum";
             this.lblSurum.Size = new System.Drawing.Size(360, 16);
             this.lblSurum.TabIndex = 10;
-            this.lblSurum.Text = "Nesne Tabanlı Programlama Dönem Projesi • v1.0";
+            this.lblSurum.Text = "Nesne Tabanlı Programlama Dönem Projesi";
             //
             // GirisFormu
             //

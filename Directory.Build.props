@@ -1,6 +1,6 @@
 <Project>
   <!-- Programın sürümü bütün projelerde buradan alınır. Yeni kurulum paketi çıkarılırken yükseltilir. -->
   <PropertyGroup>
-    <Version>1.1.2</Version>
+    <Version>1.1.3</Version>
   </PropertyGroup>
 </Project>

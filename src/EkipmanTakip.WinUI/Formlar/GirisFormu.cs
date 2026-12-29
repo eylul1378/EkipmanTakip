@@ -23,6 +23,8 @@ public partial class GirisFormu : XtraForm
     public GirisFormu()
     {
         InitializeComponent();
+        var surum = typeof(GirisFormu).Assembly.GetName().Version;
+        lblSurum.Text += $" • v{surum?.Major}.{surum?.Minor}";
         IconOptions.SvgImage = Ikonlar.Logo();
         ModernGorunum.BirincilDugme(btnGiris);
         AyarBaglantisiniEkle();
