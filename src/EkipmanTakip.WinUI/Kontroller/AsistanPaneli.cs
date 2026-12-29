@@ -70,6 +70,7 @@ public class AsistanPaneli : XtraUserControl
         pnlAlt.Controls.AddRange(new Control[] { txtSoru, bosluk, btnGonder });
 
         akis.Resize += (_, _) => Yerlestir();
+        akis.Scroll += (_, _) => akis.Invalidate(true);
 
         Controls.Add(akis);
         Controls.Add(pnlAlt);
@@ -300,6 +301,8 @@ public class AsistanPaneli : XtraUserControl
     {
         if (akis.Controls.Count > 0)
             akis.ScrollControlIntoView(akis.Controls[^1]);
+        // Görünen alanın altında eklenen balon, kayarak ekrana girince kendiliğinden boyanmaz; hepsi yeniden çizdirilir.
+        akis.Invalidate(true);
     }
 
     protected override void Dispose(bool disposing)
