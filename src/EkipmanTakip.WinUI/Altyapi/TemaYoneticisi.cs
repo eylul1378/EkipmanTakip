@@ -53,7 +53,8 @@ internal static class TemaYoneticisi
     {
         KoyuMu = koyu;
         string palet = koyu ? KoyuPalet : AcikPalet;
-        UserLookAndFeel.Default.SetSkinStyle(Tema);
+        if (UserLookAndFeel.Default.SkinName != Tema) // zaten seçiliyse pencereler boşuna bir kez daha çizilmesin
+            UserLookAndFeel.Default.SetSkinStyle(Tema);
         if (!PaletKayitliMi(palet))
             PaletiKaydet(palet, Renkler.Simdiki);
         UserLookAndFeel.Default.SetSkinStyle(Tema, palet);

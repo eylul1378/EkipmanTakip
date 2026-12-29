@@ -81,6 +81,10 @@ public partial class AnaForm : DirectXForm
     // Açık olan ekranın kimliği (tema veya yazı boyutu değişince aynı ekrana dönülür).
     private string? _acikEkran;
 
+    // Görünüm değişirken pencereyi örten perde ve değişikliğin sürdüğünü gösteren işaret.
+    private GecisPerdesi? _perde;
+    private bool _gecisVar;
+
     private bool AsistanAcik => _asistanPaneli is { Visible: true };
 
     public AnaForm()
@@ -156,7 +160,7 @@ public partial class AnaForm : DirectXForm
         switch (kimlik)
         {
             case "btnMenu":
-                MenuyuDaraltGenislet();
+                await MenuyuDaraltGenisletAsync();
                 break;
             case "btnAra":
                 await AramaAcAsync();
@@ -171,12 +175,16 @@ public partial class AnaForm : DirectXForm
     }
 
     /// <summary>Sol menü yalnız simgelere daralır veya yeniden açılır; seçim bir sonraki açılışta hatırlanır.</summary>
-    private void MenuyuDaraltGenislet()
+    private async Task MenuyuDaraltGenisletAsync()
     {
-        govde.SuspendLayout();
-        menu.Dar = !menu.Dar;
-        govde.ResumeLayout();
-        BaslikCubugunuCiz();
+        await GecisleAsync(() =>
+        {
+            govde.SuspendLayout();
+            menu.Dar = !menu.Dar;
+            govde.ResumeLayout();
+            BaslikCubugunuCiz();
+            return Task.CompletedTask;
+        });
         var tercihler = KullaniciTercihleri.Yukle();
         tercihler.MenuDar = menu.Dar;
         tercihler.Kaydet();
@@ -208,7 +216,7 @@ public partial class AnaForm : DirectXForm
         }
         if (keyData == (Keys.Control | Keys.B))
         {
-            MenuyuDaraltGenislet();
+            BeginInvoke(async () => await MenuyuDaraltGenisletAsync());
             return true;
         }
         return base.ProcessCmdKey(ref msg, keyData);
@@ -223,43 +231,75 @@ public partial class AnaForm : DirectXForm
             await ModulAcAsync(secim);
     }
 
-    private async Task TemayiDegistirAsync()
+    /// <summary>
+    /// Pencerenin görünümünü değiştiren işi perde arkasında yapar; kullanıcı yarım çizilmiş hâlini görmez.
+    /// Bir geçiş bitmeden ikincisi başlamaz (düğmeye arka arkaya basılırsa).
+    /// </summary>
+    private async Task GecisleAsync(Func<Task> degisiklik, bool yumusak = false)
     {
-        TemaYoneticisi.KoyuTemaAyarla(!TemaYoneticisi.KoyuMu);
-        await GorunumuYenileAsync();
+        if (_gecisVar)
+            return;
+        _gecisVar = true;
+        try
+        {
+            _perde = await GecisPerdesi.OrtAsync(this, yumusak);
+            var calisan = degisiklik();
+            if (_perde != null)
+                await _perde.KaldirAsync(calisan);
+            await calisan;
+        }
+        finally
+        {
+            _perde?.Kapat();
+            _perde = null;
+            _gecisVar = false;
+        }
     }
+
+    private Task TemayiDegistirAsync() => GorunumuYenileAsync(() => TemaYoneticisi.KoyuTemaAyarla(!TemaYoneticisi.KoyuMu));
 
     /// <summary>
     /// Tema veya yazı boyutu değişince pencere kapanmadan her şey yeni görünümle çizilir ve aynı ekrana dönülür.
     /// </summary>
-    private async Task GorunumuYenileAsync()
+    private async Task GorunumuYenileAsync(Action ayarla)
     {
-        govde.SuspendLayout();
-        GorunumuUygula();
-        _asistanPaneli?.GorunumuYenile();
-        govde.ResumeLayout();
-        EkranlariBirak(); // eski görünümle oluşturulmuş ekranlar kullanılmaz
-        if (_acikEkran != null)
-            await ModulAcAsync(new EkranIstegi(_acikEkran));
+        await GecisleAsync(async () =>
+        {
+            _hazirlikSirasi++; // arkada süren ekran hazırlığı durur, geçişten sonra baştan başlar
+            EkranlariBirak(); // eski görünümle oluşturulmuş ekranlar kullanılmaz
+            ayarla();
+            govde.SuspendLayout();
+            GorunumuUygula();
+            _asistanPaneli?.GorunumuYenile();
+            govde.ResumeLayout();
+            if (_acikEkran != null)
+                await ModulAcAsync(new EkranIstegi(_acikEkran));
+        }, yumusak: true);
         await EkranlariOnHazirlaAsync();
     }
 
     private async Task AsistaniGosterAsync(bool goster)
     {
-        if (_asistanPaneli == null)
+        if (goster == AsistanAcik)
+            return;
+        await GecisleAsync(() =>
         {
-            if (!goster)
-                return;
-            _asistanPaneli = new AsistanPaneli(() => _aktifModul?.Baslik) { Dock = DockStyle.Right, Name = "asistanPaneli" };
-            _asistanPaneli.KapatIstendi += async (_, _) => await AsistaniGosterAsync(false);
-            govde.Controls.Add(_asistanPaneli);
-            govde.Controls.SetChildIndex(_asistanPaneli, 1); // ekran alanının sağına, menüden sonra yerleşir
-        }
-        _asistanPaneli.Visible = goster;
-        BaslikCubugunuCiz();
-        if (goster)
+            govde.SuspendLayout();
+            if (_asistanPaneli == null)
+            {
+                _asistanPaneli = new AsistanPaneli(() => _aktifModul?.Baslik) { Dock = DockStyle.Right, Name = "asistanPaneli" };
+                _asistanPaneli.KapatIstendi += async (_, _) => await AsistaniGosterAsync(false);
+                govde.Controls.Add(_asistanPaneli);
+                govde.Controls.SetChildIndex(_asistanPaneli, 1); // ekran alanının sağına, menüden sonra yerleşir
+            }
+            _asistanPaneli.Visible = goster;
+            govde.ResumeLayout();
+            BaslikCubugunuCiz();
+            return Task.CompletedTask;
+        });
+        if (goster && AsistanAcik)
         {
-            _asistanPaneli.SoruKutusunaOdaklan();
+            _asistanPaneli!.SoruKutusunaOdaklan();
             await _asistanPaneli.HazirlaAsync();
         }
     }
@@ -280,8 +320,7 @@ public partial class AnaForm : DirectXForm
     {
         if (sira == TemaYoneticisi.YaziBoyutu)
             return;
-        TemaYoneticisi.YaziBoyutunuAyarla(sira);
-        await GorunumuYenileAsync();
+        await GorunumuYenileAsync(() => TemaYoneticisi.YaziBoyutunuAyarla(sira));
     }
 
     private void SifremiDegistir()
@@ -350,7 +389,7 @@ public partial class AnaForm : DirectXForm
         Text = $"{yeniModul.Baslik} - Ekipman Takip Sistemi";
 
         // İlk yükleme uzun sürerse "yükleniyor" animasyonu çıkar; kısa sürerse ekran boşuna yanıp sönmez.
-        var yukleniyor = hazir ? null : SplashScreenManager.ShowOverlayForm(anaKonteyner, YuklemeAyari);
+        var yukleniyor = hazir || _perde != null ? null : SplashScreenManager.ShowOverlayForm(anaKonteyner, YuklemeAyari);
         try
         {
             await yeniModul.YukleAsync();
@@ -359,7 +398,10 @@ public partial class AnaForm : DirectXForm
         {
             // Yükleme bitmeden başka ekrana geçildiyse eski ekranın hatası gösterilmez.
             if (yeniModul == _aktifModul && !yeniModul.IsDisposed)
+            {
+                _perde?.Kapat(); // mesaj perdenin altında kalmasın
                 HataYoneticisi.Goster(ex, this);
+            }
             return;
         }
         finally
