@@ -4,6 +4,7 @@ using EkipmanTakip.Business.Concrete;
 using EkipmanTakip.Business.Dogrulama;
 using EkipmanTakip.Entities.Abstract;
 using EkipmanTakip.Entities.Concrete;
+using EkipmanTakip.WinUI.Altyapi;
 using EkipmanTakip.WinUI.Formlar;
 
 namespace EkipmanTakip.WinUI.Moduller;
@@ -28,7 +29,7 @@ public class KategorilerModulu : ListeModulu
     {
         SutunEkle(nameof(Kategori.Ad), "Kategori Adı");
         SayiSutunuEkle(nameof(Kategori.VarsayilanBakimPeriyoduGun), "Bakım Periyodu (gün)", "0");
-        HesaplananSutunEkle("EkipmanSayisi", "Ekipman Sayısı", UnboundColumnType.Integer);
+        ModernGorunum.SagindaBoslukBirak(HesaplananSutunEkle("EkipmanSayisi", "Ekipman Sayısı", UnboundColumnType.Integer));
         SutunEkle(nameof(Kategori.Aciklama), "Açıklama");
     }
 

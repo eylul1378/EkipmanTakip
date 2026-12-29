@@ -92,7 +92,9 @@ public class BakimPlanlariModulu : ListeModulu
         SutunEkle("Ekipman.Ad", "Ekipman Adı").MinWidth = 175;
         SutunEkle(nameof(BakimPlani.Ad), "Plan").MinWidth = 245;
         SutunEkle(nameof(BakimPlani.BakimTuru), "Bakım Türü").MinWidth = 140;
-        SayiSutunuEkle(nameof(BakimPlani.PeriyotGun), "Periyot", "0 'gün'").MinWidth = 80;
+        var periyot = SayiSutunuEkle(nameof(BakimPlani.PeriyotGun), "Periyot", "0 'gün'");
+        periyot.MinWidth = 80;
+        ModernGorunum.SagindaBoslukBirak(periyot);
         TarihSutunuEkle(nameof(BakimPlani.SonBakimTarihi), "Son Bakım").MinWidth = 105;
         TarihSutunuEkle(nameof(BakimPlani.SonrakiBakimTarihi), "Sonraki Bakım").MinWidth = 120;
         var kalan = HesaplananSutunEkle("Kalan", "Durum", UnboundColumnType.String);

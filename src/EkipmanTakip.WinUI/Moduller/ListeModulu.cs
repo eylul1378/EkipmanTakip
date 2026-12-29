@@ -171,6 +171,12 @@ public partial class ListeModulu : ModulKontrolu
         {
             gridView.BestFitColumns();
             RozetSutunlariniGenislet();
+            foreach (var sutun in gridView.VisibleColumns.ToArray())
+            {
+                int bosluk = ModernGorunum.SayiSonuBoslugu(sutun);
+                sutun.MinWidth += bosluk;
+                sutun.Width += bosluk;
+            }
         }
 
         if (secilecekId.HasValue)

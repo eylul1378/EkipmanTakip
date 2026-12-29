@@ -7,6 +7,7 @@ using DevExpress.Utils.Svg;
 using DevExpress.XtraCharts;
 using DevExpress.XtraEditors;
 using DevExpress.XtraGrid;
+using DevExpress.XtraGrid.Columns;
 using DevExpress.XtraGrid.Views.Base;
 using DevExpress.XtraGrid.Views.Grid;
 using EkipmanTakip.Entities.Enums;
@@ -133,6 +134,8 @@ internal static class ModernGorunum
                 renk = ozelRenk(satir, e.Column.FieldName);
             if (renk is { } r && !string.IsNullOrEmpty(e.DisplayText))
                 RozetCiz(e, r);
+            else if (!e.Handled && SayiSonuBoslugu(e.Column) is > 0 and var bosluk)
+                SayiCiz(e, bosluk);
         };
     }
 
@@ -151,7 +154,7 @@ internal static class ModernGorunum
             if (simge.Visible && simge.ElementInfo.Bounds.Width > 0)
                 sag = Math.Min(sag, simge.ElementInfo.Bounds.Left + TemaYoneticisi.Px(5));
         }
-        alan.Width = Math.Max(alan.Width, sag - alan.X);
+        alan.Width = Math.Max(alan.Width, sag - alan.X) - SayiSonuBoslugu(e.Column);
         bool sigiyor = e.Cache.CalcTextSize(e.Info.Caption, yazi.GetFont()).Width <= alan.Width + 1;
         using var bicim = new StringFormat(StringFormatFlags.NoWrap)
         {
@@ -160,6 +163,29 @@ internal static class ModernGorunum
             Trimming = sigiyor ? StringTrimming.None : StringTrimming.EllipsisCharacter,
         };
         e.Cache.DrawString(e.Info.Caption, yazi.GetFont(), yazi.GetForeColor(), alan, bicim);
+    }
+
+    /// <summary>Sağa yaslı sayı sütunu, sonraki yazı sütunuyla dip dibe durmasın diye sağında boşluk bırakır.</summary>
+    public static void SagindaBoslukBirak(GridColumn sutun) => sutun.Tag = SagiBos;
+
+    private static readonly object SagiBos = new();
+
+    /// <summary>Sütunun sağında bırakılan boşluk; istenmediyse 0.</summary>
+    public static int SayiSonuBoslugu(GridColumn? sutun) => sutun?.Tag == SagiBos ? TemaYoneticisi.Px(28) : 0;
+
+    /// <summary>Sayıyı, sağında boşluk bırakarak yazar.</summary>
+    private static void SayiCiz(RowCellCustomDrawEventArgs e, int bosluk)
+    {
+        e.Appearance.FillRectangle(e.Cache, e.Bounds);
+        using var bicim = new StringFormat(StringFormatFlags.NoWrap)
+        {
+            Alignment = StringAlignment.Far,
+            LineAlignment = StringAlignment.Center,
+            Trimming = StringTrimming.EllipsisCharacter,
+        };
+        var alan = new Rectangle(e.Bounds.X, e.Bounds.Y, e.Bounds.Width - bosluk - TemaYoneticisi.Px(8), e.Bounds.Height);
+        e.Cache.DrawString(e.DisplayText, e.Appearance.GetFont(), e.Appearance.GetForeColor(), alan, bicim);
+        e.Handled = true;
     }
 
     /// <summary>Sütun başlığının, filtre simgesi de görünürken kesilmeden sığacağı en az genişlik.</summary>

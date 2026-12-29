@@ -4,6 +4,7 @@ using EkipmanTakip.Business.Concrete;
 using EkipmanTakip.Business.Dogrulama;
 using EkipmanTakip.Entities.Abstract;
 using EkipmanTakip.Entities.Concrete;
+using EkipmanTakip.WinUI.Altyapi;
 using EkipmanTakip.WinUI.Formlar;
 
 namespace EkipmanTakip.WinUI.Moduller;
@@ -29,7 +30,7 @@ public class LokasyonlarModulu : ListeModulu
         SutunEkle(nameof(Lokasyon.Bina), "Bina");
         SutunEkle(nameof(Lokasyon.Kat), "Kat");
         SutunEkle(nameof(Lokasyon.Ad), "Lokasyon Adı");
-        HesaplananSutunEkle("EkipmanSayisi", "Ekipman Sayısı", UnboundColumnType.Integer);
+        ModernGorunum.SagindaBoslukBirak(HesaplananSutunEkle("EkipmanSayisi", "Ekipman Sayısı", UnboundColumnType.Integer));
         SutunEkle(nameof(Lokasyon.Aciklama), "Açıklama");
     }
 
