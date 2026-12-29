@@ -80,7 +80,7 @@ public class BugunListesi : HtmlKart
         for (int i = 0; i < _isler.Count; i++)
         {
             var s = _isler[i];
-            html.Append($"<div class='sat' id='is{i}' title='{Metin($"{s.Kod} · {s.Baslik}")}'><div class='kut' style='background-color:{Renkler.Metin(s.Zemin)}'>{Ikon(s.Ikon, s.Renk)}</div>" +
+            html.Append($"<div class='sat' id='is{i}' title='{Ipucu($"{s.Kod} · {s.Baslik}")}'><div class='kut' style='background-color:{Renkler.Metin(s.Zemin)}'>{Ikon(s.Ikon, s.Renk)}</div>" +
                         $"<div class='d'><div class='k'>{Metin(Kisalt($"{s.Kod} · {s.Baslik}", sigan))}</div><div class='ac'>{Metin(Kisalt(s.Aciklama, sigan + 5))}</div></div>" +
                         $"<div class='bos'></div>{Ikon(Ikonlar.Sag, Renkler.Simdiki.Silik, "ik")}</div>");
         }

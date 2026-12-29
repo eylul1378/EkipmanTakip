@@ -143,7 +143,7 @@ public class KenarMenu : HtmlKutu
             string ikon = Ikon(o.Ikon, secili ? r.VurguKoyu : r.MenuYazi);
             if (_dar)
             {
-                html.Append($"<div class='{sinif}' id='{o.Kimlik}' title='{Metin(sayi > 0 ? $"{o.Baslik} ({sayi})" : o.Baslik)}'>{ikon}" +
+                html.Append($"<div class='{sinif}' id='{o.Kimlik}' title='{Ipucu(sayi > 0 ? $"{o.Baslik} ({sayi})" : o.Baslik)}'>{ikon}" +
                             $"{(sayi > 0 ? $"<div class='rz rd'>{sayi}</div>" : "")}</div>");
             }
             else
@@ -157,7 +157,7 @@ public class KenarMenu : HtmlKutu
         {
             string harfler = $"<div class='av'>{Metin(BasHarfler(k.Ad, k.Soyad))}</div>";
             html.Append(_dar
-                ? $"<div class='kisi kdar' id='kullanici' title='{Metin($"{k.AdSoyad} ({k.Rol.GorunenAd()}): şifre, yazı boyutu ve çıkış")}'>{harfler}</div>"
+                ? $"<div class='kisi kdar' id='kullanici' title='{Ipucu($"{k.AdSoyad} ({k.Rol.GorunenAd()}): şifre, yazı boyutu ve çıkış")}'>{harfler}</div>"
                 : $"<div class='kisi' id='kullanici' title='Şifre, yazı boyutu ve çıkış'>{harfler}" +
                   $"<div class='kb'><div class='k'>{Metin(k.AdSoyad)}</div><div class='rol'>{Metin(k.Rol.GorunenAd())}</div></div>" +
                   $"<div class='bos'></div>{Ikon(Ikonlar.Asagi, r.Silik, "ik")}</div>");

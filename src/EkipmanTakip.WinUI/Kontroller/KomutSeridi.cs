@@ -86,7 +86,7 @@ public class KomutSeridi : HtmlKutu
             string ikon = k.Ikon == null ? "" : Ikon(k.Ikon, renk);
             string ad = simge ? "" : $"<div class='{(k.Ikon == null ? "" : "ia")}'>{Metin(k.Ad)}</div>";
             string ok = k.AltKomutlar.Count > 0 ? $"<div class='ia'>{Ikon(Ikonlar.Asagi, renk, "ik")}</div>" : "";
-            html.Append($"<div class='{sinif}' id='komut{i}' title='{Metin(k.Ad)}'>{ikon}{ad}{ok}</div>");
+            html.Append($"<div class='{sinif}' id='komut{i}' title='{Ipucu(k.Ad)}'>{ikon}{ad}{ok}</div>");
         }
         return html.ToString();
     }

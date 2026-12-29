@@ -141,6 +141,13 @@ public class HtmlKutu : HtmlContentControl
     public static string Metin(string? metin)
         => WebUtility.HtmlEncode(metin ?? string.Empty).Replace("$", "&#36;");
 
+    /// <summary>
+    /// İpucunda (title) gösterilecek metin. İpucu yazısı HTML olarak çözülmediği için harfler olduğu gibi bırakılır;
+    /// yalnızca etiketi bozabilecek işaretler benzerleriyle değiştirilir.
+    /// </summary>
+    public static string Ipucu(string? metin)
+        => (metin ?? string.Empty).Replace('\'', '’').Replace('<', '‹').Replace('>', '›').Replace("${", "$ {");
+
     /// <summary>Simgenin HTML etiketi.</summary>
     public string Ikon(string ad, Color renk, string sinif = "i")
         => Resim($"{ad}{Renkler.Metin(renk)[1..]}", () => Ikonlar.Getir(ad, renk), sinif);

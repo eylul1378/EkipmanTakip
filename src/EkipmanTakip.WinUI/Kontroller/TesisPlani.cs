@@ -154,12 +154,12 @@ public class TesisPlani : HtmlKart
     {
         var l = oda.Lokasyon;
         html.Append($"<div class='oda' id='lok{l.Id}' style='width:{TemaYoneticisi.Css(oda.Genislik - OdaKenari)}px;height:{TemaYoneticisi.Css(yukseklik)}px' " +
-                    $"title='{Metin($"{l.TamAd}: {l.Say(RiskSeviyesi.Kritik)} kritik, {l.Say(RiskSeviyesi.Yuksek)} yüksek riskli ekipman")}'>" +
+                    $"title='{Ipucu($"{l.TamAd}: {l.Say(RiskSeviyesi.Kritik)} kritik, {l.Say(RiskSeviyesi.Yuksek)} yüksek riskli ekipman")}'>" +
                     $"<div class='ob'><div class='on'>{Metin(Kisalt(l.Ad, (int)((oda.Genislik - 50) / 6.6)))}</div><div class='bos'></div><div class='os'>{l.Ekipmanlar.Count}</div></div><div class='ici'>");
         foreach (var e in l.Ekipmanlar)
         {
             string risk = e.Seviye is { } s ? $"{s.GorunenAd()} risk ({e.RiskPuani})" : "Risk hesaplanmadı";
-            html.Append($"<div class='hx' id='ek{e.Id}' title='{Metin($"{e.Kod} {e.Ad} · {e.Durum.GorunenAd()} · {risk}")}'>{AltigenResmi(e.Seviye, e.Durum == EkipmanDurumu.Arizali, "hr")}</div>");
+            html.Append($"<div class='hx' id='ek{e.Id}' title='{Ipucu($"{e.Kod} {e.Ad} · {e.Durum.GorunenAd()} · {risk}")}'>{AltigenResmi(e.Seviye, e.Durum == EkipmanDurumu.Arizali, "hr")}</div>");
         }
         html.Append("</div></div>");
     }

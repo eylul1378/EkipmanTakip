@@ -69,7 +69,7 @@ public class KarsilamaAlani : SayfaBasligi
                 html.Append($"<div class='sik' style='background-color:{Renkler.Metin(k.Zemin)}'>{Ikon(k.Ikon, k.Renk, "si")}</div>");
             html.Append($"<div class='d'><div class='sb'>{Metin(k.Baslik)}</div><div class='sayi{(k.Deger.Length > 8 ? " uzun" : "")}'>{Metin(k.Deger)}</div></div>");
             if (grafikSigar)
-                html.Append($"<div class='bos'></div><div title='{Metin(k.Ipucu)}'>{k.Cizim}</div>");
+                html.Append($"<div class='bos'></div><div title='{Ipucu(k.Ipucu)}'>{k.Cizim}</div>");
             html.Append($"</div><div class='sa'>{Metin(k.Aciklama)}</div></div>");
         }
         html.Append("</div></div>");
