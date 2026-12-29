@@ -8,9 +8,23 @@ olasılığını tahmin eden bir Windows masaüstü otomasyon sistemidir.
 
 > Proje tamamlanmıştır. Güncel sürüm: **1.1.2**
 
-**Proje raporu:** [PDF](docs/rapor/Proje-Raporu.pdf) · [Word](docs/rapor/Proje-Raporu.docx) —
-**Örnek PDF çıktıları:** [docs/rapor/ornek-ciktilar](docs/rapor/ornek-ciktilar) —
-**UML ve ER diyagramları:** [docs/diyagramlar](docs/diyagramlar)
+**Ders:** YMH219 – Nesne Tabanlı Programlama, Fırat Üniversitesi Teknoloji Fakültesi, Yazılım Mühendisliği<br>
+**Geliştiren:** Nihal Eylül İL
+
+## Ne Nerede?
+
+| Aranan | Yeri |
+|--------|------|
+| Proje raporu | [PDF](docs/rapor/Proje-Raporu.pdf) · [Word](docs/rapor/Proje-Raporu.docx) |
+| Programın ürettiği örnek PDF raporları | [docs/rapor/ornek-ciktilar](docs/rapor/ornek-ciktilar) |
+| GANT, UML (Use-Case, Class, Activity, Sequence, Interaction) ve ER diyagramları | [docs/diyagramlar](docs/diyagramlar) |
+| Bütün ekran ve formların görüntüleri | [docs/ekran-goruntuleri](docs/ekran-goruntuleri) |
+| Kaynak kodlar | [src](src) |
+| Testler | [tests](tests) |
+| Kurulum adımları | [Kurulum](#kurulum) |
+| Giriş için kullanıcı adı ve şifreler | [Demo kullanıcıları](#demo-kullanıcıları) |
+
+## Ekran Görüntüleri
 
 | Açılış ekranı | Giriş ekranı |
 |---|---|
@@ -151,6 +165,19 @@ Her kullanıcı sol altta adına tıklayıp **Şifremi Değiştir** ile kendi ş
 - Entity Framework Core (ORM)
 - ML.NET (arıza tahmini)
 - Ollama + gemma3:4b (yerel dil modeli, soru-cevap asistanı)
+
+## Nesne Tabanlı Programlama
+
+| Konu | Projedeki örneği |
+|------|------------------|
+| Kapsülleme | [`Oturum`](src/EkipmanTakip.Business/Guvenlik/Oturum.cs): kurucusu gizlidir, aktif kullanıcı yalnızca `Baslat` ve `Kapat` ile değişir |
+| Kalıtım | Bütün varlıklar [`BaseEntity`](src/EkipmanTakip.Entities/Abstract/BaseEntity.cs), kayıt formları [`KayitFormu`](src/EkipmanTakip.WinUI/Formlar/KayitFormu.cs) sınıfından türer |
+| Soyutlama | [`IRepository`](src/EkipmanTakip.DataAccess/Abstract/IRepository.cs), [`IServis`](src/EkipmanTakip.Business/Abstract/IServis.cs) arayüzleri ve [`ServisBase`](src/EkipmanTakip.Business/Concrete/ServisBase.cs) soyut sınıfı |
+| Çok biçimlilik | [`FmeaRiskHesaplayici`](src/EkipmanTakip.Business/Risk/FmeaRiskHesaplayici.cs) ve [`GecmisVeriRiskHesaplayici`](src/EkipmanTakip.Business/Risk/GecmisVeriRiskHesaplayici.cs) aynı `Hesapla` metoduyla çağrılır |
+| Generic yapılar | `EfRepository<T>` bütün tabloların ortak veri işlemlerini yapar |
+| Tasarım desenleri | Repository, Strategy (risk yöntemleri), Template Method (servisler, formlar, raporlar), Singleton (oturum) |
+
+Katmanların bağımlılık yönü `WinUI → Business → DataAccess → Entities` şeklindedir; arayüz kayıtlara iş katmanındaki servisler üzerinden erişir.
 
 ## Proje Yapısı
 
