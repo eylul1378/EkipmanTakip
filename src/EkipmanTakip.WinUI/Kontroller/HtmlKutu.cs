@@ -107,6 +107,36 @@ public class HtmlKutu : HtmlContentControl
         _govde = govde;
     }
 
+    private bool _cizimBekliyor;
+
+    /// <summary>
+    /// Yeniden çizimi, sürmekte olan yerleşim bitene kadar erteler. Yerleşim sırasında boyut art arda birkaç kez
+    /// değişse de kutu yalnızca son boyutuyla bir kez çizilir.
+    /// </summary>
+    protected void YerlesimdenSonra(Action ciz)
+    {
+        if (!IsHandleCreated)
+        {
+            ciz();
+            return;
+        }
+        if (_cizimBekliyor)
+            return;
+        _cizimBekliyor = true;
+        BeginInvoke(() =>
+        {
+            _cizimBekliyor = false;
+            if (!IsDisposed)
+                ciz();
+        });
+    }
+
+    protected override void OnHandleDestroyed(EventArgs e)
+    {
+        _cizimBekliyor = false; // pencereyle birlikte sıradaki çizim de düşer
+        base.OnHandleDestroyed(e);
+    }
+
     /// <summary>Metindeki özel karakterler HTML etiketi sanılmasın diye dönüştürülür.</summary>
     public static string Metin(string? metin)
         => WebUtility.HtmlEncode(metin ?? string.Empty).Replace("$", "&#36;");

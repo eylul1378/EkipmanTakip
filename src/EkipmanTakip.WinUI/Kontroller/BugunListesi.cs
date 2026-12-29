@@ -42,7 +42,7 @@ public class BugunListesi : HtmlKart
     protected override void OnSizeChanged(EventArgs e)
     {
         base.OnSizeChanged(e);
-        Ciz();
+        YerlesimdenSonra(Ciz);
     }
 
     /// <summary>

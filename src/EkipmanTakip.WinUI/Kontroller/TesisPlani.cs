@@ -55,7 +55,7 @@ public class TesisPlani : HtmlKart
     {
         // Kalabalık bölümler üstte büyük odalarda, küçükler altta yan yana durur.
         _lokasyonlar = lokasyonlar.OrderByDescending(l => l.Ekipmanlar.Count).ThenBy(l => l.Ad).ToList();
-        Ciz();
+        YerlesimdenSonra(Ciz);
     }
 
     protected override void OnSizeChanged(EventArgs e)
@@ -63,7 +63,7 @@ public class TesisPlani : HtmlKart
         base.OnSizeChanged(e);
         // Pencere simge durumuna küçültülünce kart birkaç piksele iner; o hâlde plan çizilmez, büyüyünce yeniden çizilir.
         if (_lokasyonlar.Count > 0 && Width > TemaYoneticisi.Px(200))
-            Ciz();
+            YerlesimdenSonra(Ciz);
     }
 
     /// <summary>Planın içeriğinin tamamı için gereken yükseklik (ekran pikseli).</summary>
