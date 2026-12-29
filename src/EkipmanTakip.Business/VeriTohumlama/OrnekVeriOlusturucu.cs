@@ -45,7 +45,7 @@ public class OrnekVeriOlusturucu
     /// <summary>Örnek kullanıcıların giriş bilgileri (README'de de yazılıdır).</summary>
     public static readonly (string KullaniciAdi, string Sifre, KullaniciRolu Rol, string Ad, string Soyad)[] DemoKullanicilar =
     {
-        ("yonetici",   "Yonetici123",  KullaniciRolu.Yonetici,  "Ahmet",  "Kaya"),
+        ("yonetici",   "Yonetici123",  KullaniciRolu.Yonetici,  "Deniz",  "Aksoy"),
         ("teknisyen1", "Teknisyen123", KullaniciRolu.Teknisyen, "Mehmet", "Demir"),
         ("teknisyen2", "Teknisyen123", KullaniciRolu.Teknisyen, "Elif",   "Şahin"),
         ("teknisyen3", "Teknisyen123", KullaniciRolu.Teknisyen, "Burak",  "Çelik"),
